@@ -12,9 +12,9 @@ This wiki page mainly explains ForestDB overview, its public APIs, application t
 
 - [Public APIs](https://github.com/couchbaselabs/forestdb/wiki/Public-APIs)
 
-- [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/Bindings_to_Other_Languages)
+- [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/Bindings-to-Other-Languages)
 
-- [Application to Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/Application_to_Couchbase_Lite)
+- [Application to Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/Application-to-Couchbase-Lite)
 
 - [Performance Results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results)
 
