@@ -8,15 +8,15 @@ ForestDB can support efficient indexing and retrieval on a large number of varia
 
 This wiki page mainly explains ForestDB overview, its public APIs, application to [Couchbase Lite](http://www.couchbase.com/mobile), performance results, and the future work:
 
-- [Overview](https://github.com/couchbaselabs/forestdb/wiki/overview)
+- [Overview](https://github.com/couchbaselabs/forestdb/wiki/Overview)
 
-- [Public APIs](https://github.com/couchbaselabs/forestdb/wiki/apis)
+- [Public APIs](https://github.com/couchbaselabs/forestdb/wiki/Public-APIs)
 
-- [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/bindings_to_other_languages)
+- [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/Bindings_to_Other_Languages)
 
-- [Application to Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/application_couchbase_lite)
+- [Application to Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/Application_to_Couchbase_Lite)
 
-- [Performance Results](https://github.com/couchbaselabs/forestdb/wiki/performance)
+- [Performance Results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results)
 
-- [Future Work](https://github.com/couchbaselabs/forestdb/wiki/future_work)
+- [Future Work](https://github.com/couchbaselabs/forestdb/wiki/Future-Work)
  
