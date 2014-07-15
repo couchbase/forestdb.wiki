@@ -4,6 +4,8 @@ ForestDB is a fast key-value storage engine that is based on Hierarchical B+-Tre
 
 ForestDB can support efficient indexing and retrieval on a large number of variable-length keys, in terms of block device I/O operations. As discussed in [Performance](https://github.com/couchbaselabs/forestdb/wiki/performance) section, it especially shows much better IO performance in Solid-State Drives (SSDs). We have tested ForestDB on various server OS environments (Centos, Ubuntu, Mac OS x, Windows) and mobile OSs (iOS, Android)
 
+## Contents
+
 This wiki page mainly explains ForestDB overview, its public APIs, application to [Couchbase Lite](http://www.couchbase.com/mobile), performance results, and the future work:
 
 - [Overview](https://github.com/couchbaselabs/forestdb/wiki/overview)
