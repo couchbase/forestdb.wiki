@@ -12,7 +12,7 @@ To address these limitations, we propose **_ForestDB_**, a fast key-value storag
 
 ForestDB supports Multi-Version Concurrency Control (MVCC) and persists database changes in an append-only manner. This allows us to have multiple concurrent readers and writers. Writers are all serialized, but can interleave with readers, which means that an arbitrary number of readers can access a given database instance concurrently without being blocked by writers. However, we usually recommend one writer and multiple readers for each database instance to avoid synchronization overhead among multiple writers.
 
-## Design
+## Main Index Structure
 
 ### HB+-Trie
 
@@ -57,3 +57,29 @@ However, this data structure share almost all problems that the typical B+ Tree 
 ![HB+-Trie: Extension of a Leaf B+ Tree](https://cloud.githubusercontent.com/assets/381108/3594899/3dd8c5ba-0ca9-11e4-9488-bc03bec9c923.png)
 
 For extension, we first investigate the common prefix among the keys stored in the target leaf B+ Tree. A new regular B+ Tree using the first different chunk as a key is created, and the documents are re-indexed by using the chunk. If there are keys sharing the same chunk, then we create a new leaf B+ Tree for the chunk and the leaf B+ Tree uses the rest of sub-strings just after the chunk as its key. As presented in the above figure, a normal B+ Tree using third chunk is created, and documents with keys ‘_aabb_’ and ‘_aac_’ are indexed by their third chunk ‘_b_’ and ‘_c_’. Since ‘_aaaa_’ and ‘_aaabc_’ share the same third chunk ‘_a_’, we create a new leaf B+ Tree that indexes the documents using the rest of sub-strings ‘_a_’ and ‘_bc_’, respectively. In this way, we can heuristically distinguish between the rarely occurring skewed patterns and hot spots.
+
+## Features
+
+### CRUD Operations
+
+### Multi-Version Concurrency Control (MVCC)
+
+### Snapshots
+
+### Iterators
+
+### Custom Compare Functions
+
+### Write-Ahead Logging (WAL)
+
+### Durability
+
+### Transaction
+
+### Rollback
+
+### Compaction
+
+### Compression
+
+### Buffer Cache
