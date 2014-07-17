@@ -60,9 +60,19 @@ For extension, we first investigate the common prefix among the keys stored in t
 
 ## Features
 
-### CRUD Operations
+### Create, Read, Update, Delete (CRUD) Operations
+
+_fdb_set_ API allows an application to perform create or update operations with a key, its metadata, and its value. The maximum key length supported is 256 bytes, while there are no limits on the metadata and value size. A key, metadata, and value are simply processed as binary objects.
+
+ForestDB provides multiple different ways for retrieving the metadata and value for a given key. _fdb_get_ and _fdb_get_byseq_ APIs retrieve the metadata and value by a key and a sequence number, respectively. _fdb_get_byoffset_ API allows an application to retrieve the metadata and value by their disk offset, which avoids the main index lookup and supports a faster lookup operation.
+
+_fdb_del_ API is used to support a delete operation. In ForestDB, a delete operation simply marks a key as "deleted", and still keeps the key and its metadata in database. A deleted key entry can be permanently purged as part of a database compaction operation that is explained below. ForestDB provides a config parameter that allows an application to keep deleted key entries in database for a given period of time.
 
 ### Multi-Version Concurrency Control (MVCC)
+
+
+
+### Sequence Index
 
 ### Snapshots
 
