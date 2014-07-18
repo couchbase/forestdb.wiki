@@ -62,7 +62,7 @@ For extension, we first investigate the common prefix among the keys stored in t
 
 ### Create, Read, Update, Delete (CRUD) Operations
 
-_fdb_set_ API allows an application to perform create or update operations with a key, its metadata, and its value. The maximum key length supported is 256 bytes, while there are no limits on the metadata and value size. A key, metadata, and value are simply processed as binary objects.
+_fdb_set_ API allows an application to perform create or update operations with a key, its metadata, and its value. There are no limits on the sizes of key, metadata and value. A key, metadata, and value are simply processed as binary objects.
 
 ForestDB provides multiple different ways for retrieving the metadata and value for a given key. _fdb_get_ and _fdb_get_byseq_ APIs retrieve the metadata and value by a key and a sequence number, respectively. _fdb_get_byoffset_ API allows an application to retrieve the metadata and value by their disk offset, which avoids the main index lookup and supports a faster lookup operation.
 
