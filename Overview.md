@@ -70,23 +70,48 @@ _fdb_del_ API is used to support a delete operation. In ForestDB, a delete opera
 
 ### Multi-Version Concurrency Control (MVCC)
 
-
+ForestDB supports Multi-Version Concurrency Control for concurrent accesses to a database instance. With the MVCC support and append-only storage model, a writer and reader do not block each other and multiple readers can access the same database instance concurrently without any locking overhead. This allows us to utilize the disk capacity in a much better way than traditional in-place update and locking approaches.
 
 ### Sequence Index
 
-### Snapshots
+As explained briefly in the previous section, ForestDB supports a sequence index to provide more flexible ways of retrieving the metadata and value for a key. Each ForestDB database instance maintains its own sequence counter, and increments it for every mutation (i.e., create, update, delete) received, and finally assigns it to the corresponding key and updates the sequence index. The application then receives a mutation's sequence number from ForestDB and can use it to retrieve the key's metadata and value by calling _fdb_get_byseq_ API.
+
+When a commit is performed on a given database instance, the database instance's current sequence counter is persisted in the database header. A sequence index is also used to support snapshot, iterator, and rollback features that are explained below.
 
 ### Iterators
 
+_fdb_iterator_ APIs support traversing a database instance with a partial or full range of keys or sequence numbers, and also can seek to a given key and traverse from that key. A point-in-time view of database is created by calling _fdb_iterator_init_ API, and closed by calling _fdb_iterator_close_ API.
+
+### Snapshots
+
+ A point-in-time view of database (snapshot) can be created by calling _fdb_snapshot_open_ API with a given sequence number that is from one of the valid database header blocks. All the read-only APIs (e.g., _fdb_get_, _fdb_get_byseq_, _fdb_get_byoffset_, _fdb_iterator_, etc.) can be used with the snapshot created with _fdb_snapshot_open_ API. A snapshot instance can be closed and destroyed by calling _fdb_close_ API. If more than one reader request the creation of the same snapshot, ForestDB does not create a separate copy of the snapshot for each reader, but instead allows them to share a single instance of the snapshot.
+
 ### Custom Compare Functions
+
+Keys are ordered lexicographically in the main index by default. However, an application can use its custom compare function to override this default ordering behavior. _fdb_open_cmp_ APIs allows an application to provide its own custom compare function for the main index when the database is created. 
 
 ### Write-Ahead Logging (WAL)
 
+For maximizing the overall disk throughput, ForestDB writes all incoming mutations to a database file in a log-structured append-only manner. However, the index structures (i.e., ID index and Seq index) are not immediately updated in order to reduce the overall write amplification, and the batch of these pended mutations is eventually applied to the index structures later. For this, ForestDB maintains in-memory WAL ID index and WAL Seq index for indexing WAL documents that are not indexed by the main index structures. In this way, those WAL documents can be efficiently retrieved by looking up in-memory WAL indexes. Refer to [WAL Implementation](https://github.com/couchbaselabs/forestdb/wiki/Implementation-Details) for more details.
+
 ### Durability
+
+ForestDB provides multiple options for durability:
+
+* Synchronous commit through the OS page cache (default mode)
+* Asynchronous commit through the OS page cache
+* Synchronous commit with the direct I/O option (O_DIRECT) to bypass the OS page cache
+* Asynchronous commit with the direct I/O option (O_DIRECT) to bypass the OS page cache
+
+As ForestDB has its own buffer cache whose capacity is configurable dynamically, it can bypass the OS page cache to write dirty pages to the disks directly. However, asynchronous options can cause the data loss issue in cases of system crash or power failure. 
 
 ### Transaction
 
+A transaction with [ACID](http://en.wikipedia.org/wiki/ACID) (Atomicity, Consistency, Isolation, Durability) properties can be supported in ForestDB. However, the [isolation levels](http://en.wikipedia.org/wiki/Isolation_level) supported are "_read committed_" or "_read uncommitted_" as of this time, but we plan to implement both "_serializable_" and "_repeatable read_" isolation levels in the upcoming releases. A transaction can be started by calling _fdb_begin_transaction_ API and committed or aborted by _fdb_end_transaction_ API.
+
 ### Rollback
+
+Rollback operation reverts the database state to a specific point represented by a sequence number that is from one of the valid database header blocks. In other words, the rollback operation rewinds the database to the header block that has the sequence number passed to _fdb_rollback_ API. Note that all other writers will be blocked while the rollback operation is being executed.
 
 ### Compaction
 
