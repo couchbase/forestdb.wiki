@@ -135,7 +135,7 @@ The data compression can be optionally chosen by an application. ForestDB uses [
 
 ### Buffer Cache
 
-ForestDB manages its own buffer cache to keep frequently accessed pages (e.g. index nodes) in memory and not to evict them. Consequently, this allows us to provide an option for bypassing the OS page cache by using Direct I/O flag (i.e., O_DIRECT). In addition, this dedicated buffer cache allows us to implement some optimizations in managing the cache. For example, we give a higher weight to index nodes than data pages, so that more index nodes can be cached for faster index traversal, which shows much better read and write performance. Please refer to [Buffer Cache](https://github.com/couchbaselabs/forestdb/wiki/Implementation-Details) for implementation details.
+ForestDB manages its own buffer cache to keep frequently accessed pages (e.g. index nodes) in memory and not to evict them. Consequently, this allows us to provide an option for bypassing the OS page cache by using Direct I/O flag (i.e., O_DIRECT). In addition, this dedicated buffer cache allows us to implement some optimizations in managing the cache. For example, we give a higher weight to index nodes than data pages, so that more index nodes can be cached for faster index traversal, which shows much better read and write performance. Note that a buffer cache size can be configurable dynamically and also disabled completely. Please refer to [Buffer Cache](https://github.com/couchbaselabs/forestdb/wiki/Implementation-Details) for implementation details.
 
 
 ### Network Byte Ordering
