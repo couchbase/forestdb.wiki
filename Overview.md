@@ -115,6 +115,29 @@ Rollback operation reverts the database state to a specific point represented by
 
 ### Compaction
 
+The compaction can be performed by either calling _fdb_compact_ API manually or having a daemon thread manage the compaction automatically. The manual (default) or automated daemon compaction can be chosen when the database is opened. If the daemon compaction mode is selected, then _fdb_compact_ API will be disabled so that it cannot be invoked manually by an application side.
+
+When the compaction task starts, it scans a given ForestDB file to retrieve each (key, metadata, value) entry and then writes it into a new file to construct a new compacted HB+-Trie. While the compaction task is running, another writer thread can still write dirty items into the WAL section of a new file, which allows the compaction thread to be interleaved with the writer thread. When the compaction task is completed, the writer thread can reflect the WAL items into the new file’s HB+-Trie by flushing the in-memory WAL index entries.
+
+If the compaction task fails due to system crash or other reasons, the ForestDB recovery module opens the corrupted compact file and reverse-scans it to retrieve the list of WAL items written by the write thread, and finally moves those items back to the original uncompacted file as part of the database open operation.
+
+We recommend an ForestDB user to choose one of the following options in interleaving write and compaction operations:
+
+* A single thread performs both regular writes and manual compaction operation. In other words, write and compaction operations are serialized by a single thread.
+
+* A separate thread is created in an application side to perform the compaction by invoking _fdb_compact_ API manually. Note that _fdb_get_dbinfo_ API provides the database fragmentation ratio that can be used by the compaction thread to decide if a compaction is required or not. With this option, an application can have a separate thread that does regular write operations only and can be interleaved with its compaction thread. This option can provide a better disk utilization than the above single thread approach.
+
+* The compaction is automatically managed and performed by the daemon thread inside ForestDB engine, while a writer thread in an application side can perform regular write operations and be interleaved with the ForestDB daemon compaction thread. This option can provide a better disk utilization compared with the serialized approach and make an application simpler. However, the first two approaches give an application more flexibilities in scheduling and executing a compaction task.
+
 ### Compression
 
+The data compression can be optionally chosen by an application. ForestDB uses [Snappy](https://code.google.com/p/snappy/) library to compress/decompress a key's value.
+
 ### Buffer Cache
+
+ForestDB manages its own buffer cache to keep frequently accessed pages (e.g. index nodes) in memory and not to evict them. Consequently, this allows us to provide an option for bypassing the OS page cache by using Direct I/O flag (i.e., O_DIRECT). In addition, this dedicated buffer cache allows us to implement some optimizations in managing the cache. For example, we give a higher weight to index nodes than data pages, so that more index nodes can be cached for faster index traversal, which shows much better read and write performance. Please refer to [Buffer Cache](https://github.com/couchbaselabs/forestdb/wiki/Implementation-Details) for implementation details.
+
+
+### Network Byte Ordering
+
+ForestDB supports an endian-safe format, so that ForestDB files can be transferred and used across various platforms without any transformations. This feature will be quite useful when a database file is transferred and shared among heterogeneous mobile devices and desktop machines.
