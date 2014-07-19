@@ -30,3 +30,12 @@ This global buffer cache is a shared resource among writers and readers, and con
 
 ![Buffer Cache LRU](https://cloud.githubusercontent.com/assets/381108/3594897/3dd812e6-0ca9-11e4-9c28-52ce2cd8a5b1.png)
 
+## Recovery
+
+ForestDB detects a database file corruption by reading the last block of the file. If the last block is B+ Tree index node, document or incorrect database header, then the file is corrupted. In this case, ForestDB scans each block reversely to find the last valid database header written after index updates, and then reconstructs WAL entries normally committed until the last valid header in the file.
+
+![Recovery from crash](https://cloud.githubusercontent.com/assets/381108/3594896/3dd7fc84-0ca9-11e4-9d09-0cd600617543.png)
+
+ForestDB also maintains a 4-byte checksum value (using CRC32 by default) for each B+-Tree index node, document, and database header to detect a corruption in a database file. 1-byte block marker is added to the end of each block (4KB by default) to identify a block type (i.e., index node, document, or database header) as shown in the following figure.
+
+![Checksum based on CRC32](https://cloud.githubusercontent.com/assets/381108/3594900/3dd8cfb0-0ca9-11e4-9c3b-ddbb72d1d897.png)
