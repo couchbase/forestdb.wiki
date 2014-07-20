@@ -126,7 +126,7 @@ status = fdb_doc_free(doc);
 ```
 If the target document is found, then the meta and body fields of `doc` will be filled with those of the corresponding document.
 
-Sequence number is a monotonic counter for each DB instance, and is increased at every mutation (i.e., insert, update, delete). It is defined as `fdb_seqnum_t` type, and each document includes `offset` field whose value is given at update operation. To get a document using sequence number, create an empty document, assign a sequence number to it, and call `fdb_get_byseq`:
+Sequence number is a monotonic counter for each DB instance, that is starting from 1 and increased at every mutation (i.e., insert, update, delete). It is defined as `fdb_seqnum_t` type, and each document includes `offset` field whose value is given at update operation. To get a document using sequence number, create an empty document, assign a sequence number to it, and call `fdb_get_byseq`:
 ```C
 fdb_handle *db;
 fdb_doc *doc1, *doc2;
@@ -166,9 +166,9 @@ status = fdb_doc_free(doc);
 ```
 
 
-Writing A Batch of Documents Into A Database
---------------------------------------------
-To commit more than one document write at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
+Writing A Batch of Documents
+----------------------------
+To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
 ```C
 fdb_handle *db;
 fdb_doc *doc1, *doc2, *doc3;
@@ -216,7 +216,7 @@ Note that documents deleted using `fdb_del` are not physically removed at that t
 
 
 
-Retrieving A Document Using Its Disk Offset
+Retrieving A Document Using Disk Offset
 -------------------------------------------
 Documents also can be retrieved by their disk offset. The offset is defined as a 64-bit unsigned integer type, and each document contains `offset` field whose value is given by `fdb_set`, `fdb_get`, `fdb_get_byseq`, `fdb_get_metaonly`, and `fdb_get_metaonly_byseq` API calls. To get a document using disk offset, create an empty document, assign a disk offset to it, and call `fdb_get_byoffset`:
 
@@ -245,7 +245,7 @@ status = fdb_get_byoffset(db, doc2);
 
 Simplified Key-Value Operations
 -------------------------------
-ForestDB provides simplified key-value operations, for those who do not want to use document-releated features such as sequence number, and metadata. There are three APIs for key-value operations: `fdb_set_kv`, `fdb_get_kv`, and `fdb_del_kv`.
+ForestDB provides simplified key-value operations, for those who do not want to use document-related features such as sequence number, and metadata. There are three APIs for key-value operations: `fdb_set_kv`, `fdb_get_kv`, and `fdb_del_kv`.
 
 To insert a key-value pair, call `fdb_set_kv`:
 ```C
@@ -298,6 +298,169 @@ status = fdb_set(db, doc1);
 status = fdb_get_kv(db, "foo", 4, &value, &value_len);
 ...
 ```
+
+
+Using Iterators
+---------------
+ForestDB supports iterator feature which traverses a DB instance in a sorted order of key or sequence number. `fdb_iterator_init` and `fdb_iterator_sequence_init` create an iterator for key and sequence number, respectively:
+```C
+fdb_handle *db,
+fdb_iterator *itr_key, *itr_seq;
+fdb_status status;
+...
+
+status = fdb_iterator_init(db, &itr_key,
+                           NULL, 0, NULL, 0,
+                           FDB_ITR_NONE);
+assert(status == FDB_RESULT_SUCCESS);
+...
+
+status = fdb_iterator_sequence_init(db, &itr_seq,
+                                    0, 0, FDB_ITR_NONE);
+assert(status == FDB_RESULT_SUCCESS);
+...
+```
+
+You can assign a specific range to the iterator, by passing **start** and **end** values of the range. The following example creates an iterator traversing from key `aaa` to key `zzz`:
+```C
+...
+status = fdb_iterator_init(db, &itr_key,
+                           "aaa", 4, "zzz", 4,
+                           FDB_ITR_NONE);
+...
+```
+If you pass `NULL` as the **start** key, the iterator traverses from the beginning of the DB instance. The iterator terminates at the end of the DB instance, if the **end** key is `NULL`. If the **start** key does not exist in the DB instance, the iterator begins from the smallest key that is greater than the **start** key. If the **end** key does not exist in the DB instance, the iterator ends at the greatest key that is smaller than the **end** key.
+
+`fdb_iterator_sequence_init` follows the same semantics. The example below shows how to create an iterator for the range of sequence number from 10 to 20:
+```C
+...
+status = fdb_iterator_sequence_init(db, &itr_key,
+                                    10, 20, FDB_ITR_NONE);
+...
+```
+
+Once an iterator is created, you can get the documents from the iterator using `fdb_iterator_next` API, regardless of the type of the iterator. `fdb_iterator_next` returns `FDB_RESULT_SUCCESS` if the next document for the iterator exists. If not, that means that the iterator reaches the end of its range so that the iterator should be closed using `fdb_iterator_close` API:
+```C
+fdb_handle *db,
+fdb_doc *doc;
+fdb_iterator *itr_key;
+fdb_status status;
+...
+
+status = fdb_iterator_init(db, &itr_key,
+                           NULL, 0, NULL, 0,
+                           FDB_ITR_NONE);
+while(fdb_iterator_next(itr_key, &doc) == FDB_RESULT_SUCCESS) {
+    ...
+    fdb_doc_free(doc);
+}
+status = fdb_iterator_close(itr_key);
+...
+```
+
+```C
+fdb_handle *db,
+fdb_doc *doc;
+fdb_iterator *itr_seq;
+fdb_status status;
+...
+
+status = fdb_iterator_sequence_init(db, &itr_seq,
+                                    0, 0, FDB_ITR_NONE);
+while(fdb_iterator_next(itr_seq, &doc) == FDB_RESULT_SUCCESS) {
+    ...
+    fdb_doc_free(doc);
+}
+status = fdb_iterator_close(itr_seq);
+...
+```
+
+If you want to move an iterator forward to get a document for a specific key, call `fdb_iterator_seek` API:
+```C
+fdb_iterator *itr_key;
+fdb_status status;
+...
+
+status = fdb_iterator_seek(itr_key, "car", 4);
+...
+```
+If the given key does not exist, `fdb_iterator_seek` returns the key right next the given key.
+
+
+Getting Information of A DB Instance
+------------------------------------
+You can get a brief information about a DB instance using `fdb_get_dbinfo` API call:
+```C
+fdb_handle *db;
+fdb_info info;
+fdb_status status;
+...
+
+status = fdb_get_dbinfo(db, &info);
+```
+
+The return type is `fdb_info` that contains information as follows:
+
+ - `filename`: The filename of the DB instance.
+ - `new_filename`: The name of new file, if the DB instance is being compacted.
+ - `last_seqnum`: The last sequence number of the DB instance.
+ - `doc_count`: The approximate total number of documents stored in the DB instance.
+ - `space_used`: The approximate space occupied by live data in the DB instance.
+ - `file_size`: The total size of the DB file.
+
+
+Creating A Snapshot
+-------------------
+ForestDB can create a snapshot of a specific DB instance, using a sequence number that corresponds to one of commits that have been persisted in the same database instance. The following example shows how to create a snapshot:
+```C
+fdb_handle *db, *snapshot,
+fdb_doc *doc;
+fdb_status status;
+fdb_info info;
+fdb_seqnum_t seqnum;
+...
+
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_get_dbinfo(db, &info);
+seqnum = info.last_seqnum;
+status = fdb_snapshot_open(db, &snapshot, seqnum);
+...
+
+status = fdb_close(snapshot);
+```
+A snapshot is treated as a read-only DB handle, thus it has to be closed using `fdb_close` API call when it is not necessary anymore.
+
+
+Rollback
+--------
+You can rollback a DB instance to a specific point represented by a sequence number that corresponds to one of commits, same as in snapshot. `fdb_rollback` API reverts a DB instance as follows:
+```C
+fdb_handle *db,
+fdb_doc *doc;
+fdb_status status;
+fdb_info info;
+fdb_seqnum_t seqnum;
+...
+
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_get_dbinfo(db, &info);
+seqnum = info.last_seqnum;
+...
+
+status = fdb_rollback(&db, seqnum);
+...
+```
+Note that all uncommitted dirty updates are lost after invoking `fdb_rollback`, and all other mutations of the DB instance are blocked while the rollback operation is being performed.
+
+
+Using Transactions
+------------------
+
+
+Compaction
+----------
+
+
 
 
 
