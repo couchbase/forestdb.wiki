@@ -384,7 +384,7 @@ fdb_status status;
 status = fdb_iterator_seek(itr_key, "car", 4);
 ...
 ```
-If the given key does not exist, `fdb_iterator_seek` returns the key right next the given key.
+If the given key does not exist, `fdb_iterator_seek` returns the smallest key greater than the given key.
 
 
 Getting Information of A DB Instance
@@ -414,7 +414,6 @@ Creating A Snapshot
 ForestDB can create a snapshot of a specific DB instance, using a sequence number that corresponds to one of commits that have been persisted in the same database instance. The following example shows how to create a snapshot:
 ```C
 fdb_handle *db, *snapshot,
-fdb_doc *doc;
 fdb_status status;
 fdb_info info;
 fdb_seqnum_t seqnum;
@@ -436,7 +435,6 @@ Rollback
 You can rollback a DB instance to a specific point represented by a sequence number that corresponds to one of commits, same as in snapshot. `fdb_rollback` API reverts a DB instance as follows:
 ```C
 fdb_handle *db,
-fdb_doc *doc;
 fdb_status status;
 fdb_info info;
 fdb_seqnum_t seqnum;
@@ -450,11 +448,46 @@ seqnum = info.last_seqnum;
 status = fdb_rollback(&db, seqnum);
 ...
 ```
-Note that all uncommitted dirty updates are lost after invoking `fdb_rollback`, and all other mutations of the DB instance are blocked while the rollback operation is being performed.
+Note that all other mutations of the DB instance are blocked while the rollback operation is being performed.
 
 
 Using Transactions
 ------------------
+ForestDB supports transactional features which makes it possible to atomically update a batch of documents. You can begin a transaction using `fdb_begin_transaction` API, and commit dirty updates by calling `fdb_end_transaction` API. The following code represents a simple example of the use of transaction, that atomically updates `doc1` and `doc2`:
+```C
+fdb_handle *db;
+fdb_doc *doc1, *doc2;
+fdb_status status;
+...
+
+status = fdb_begin_transaction(db, FDB_ISOLATION_READ_COMMITTED);
+status = fdb_set(db, doc1);
+status = fdb_set(db, doc2);
+status = fdb_end_transaction(db, FDB_COMMIT_NORMAL);
+...
+```
+There are two isolation levels supported by the current version of ForestDB:
+
+- `FDB_ISOLATION_READ_COMMITTED`: Begin a transaction with **read committed** isolation level. Dirty updates (i.e., uncommitted updates) by other transactions are not visible.
+- `FDB_ISOLATION_READ_UNCOMMITTED`: Begin a transaction with **read uncommitted** isolation level. Dirty updates by other transactions are visible.
+
+If you want to revert all dirty updates after `fdb_begin_transaction`, invoke `fdb_abort_transaction` instead of `fdb_end_transaction`:
+```C
+fdb_handle *db;
+fdb_doc *doc1, *doc2;
+fdb_status status;
+...
+
+status = fdb_begin_transaction(db, FDB_ISOLATION_READ_COMMITTED);
+status = fdb_set(db, doc1);
+status = fdb_set(db, doc2);
+status = fdb_abort_transaction(db);
+...
+```
+
+
+Multi-Threaded Accesses
+-----------------------
 
 
 Compaction
