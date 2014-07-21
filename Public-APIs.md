@@ -1,6 +1,6 @@
 Public APIs
 ===========
-The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a *document* that consists of key, metadata, and body, where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
+The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
 
 
 Creating & Opening A Database
@@ -104,7 +104,29 @@ status = fdb_doc_free(doc);
 ...
 ```
 
-To insert a document, just call `fdb_set`. You have to invoke `fdb_commit` to commit the update into the DB. If not, the document would be lost after closing the DB or system failure. If a document that has the same key already exists, ForestDB overwrites it with new document. The document once inserted into the DB should be freed if it is not used anymore, since its contents are copied into the DB.
+To insert a document, just call `fdb_set`. You have to invoke `fdb_commit` to commit the update into the DB instance. `fdb_commit` API internally calls `fsync` to synchronously write the dirty data into the disk. Without calling `fdb_commit`, the document would be lost after closing the DB or system failure. If a document that has the same key already exists, ForestDB overwrites it with new document. The document once inserted into the DB should be freed if it is not used anymore, since its contents are copied into the DB.
+
+### Asynchronous Write
+If you want to write data to disk asynchronously, ForestDB supports an option for asynchronous commit mode in `fdb_config`. The following example shows how to write a document and commit the update asynchronously. Note that `fdb_commit` should be called even though the DB instance is opened with asynchronous option.
+```C
+fdb_handle *db;
+fdb_doc *doc;
+fdb_status status;
+fdb_config config;
+
+config = fdb_get_default_config();
+config.durability_opt = FDB_DRB_ASYNC;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+
+status = fdb_doc_create(&doc, "foo", 4, "00", 3, "bar", 4);
+status = fdb_set(db, doc);
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_doc_free(doc);
+...
+```
+
+
 
 
 Retrieving A Document From A Database
@@ -488,11 +510,107 @@ status = fdb_abort_transaction(db);
 
 Multi-Threaded Accesses
 -----------------------
+Since ForestDB is based on MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open separate DB handles of a DB instance for each thread. ForestDB does not guerantee the thread-safety if multiple threads share one DB handle. The following example shows how to concurrently access to a DB instance:
+
+ * Thread 1
+
+```C
+fdb_handle *db_thread1;
+fdb_status status;
+fdb_config config;
+...
+
+status = fdb_open(&db_thread1, "/tmp/db_filename", &config);
+...
+
+status = fdb_close(db_thread1);
+
+```
+
+ * Thread 2
+
+```C
+fdb_handle *db_thread2;
+fdb_status status;
+fdb_config config;
+...
+
+status = fdb_open(&db_thread2, "/tmp/db_filename", &config);
+...
+
+status = fdb_close(db_thread2);
+```
+Each thread accesses to the same DB instance `/tmp/db_filename` using their own DB handle `db_thread1` and `db_thread2`, and they do not need to grab a lock on the shared DB instance when they invoke ForestDB operations.
 
 
 Compaction
 ----------
+As ForestDB uses append-only style disk logging, the overall space occupied by a DB instance is getting larger with more mutations. This fragmented DB instance should be compacted to reclaim the invalid space used by stale data. You can manually compact a DB instance using `fdb_compact` API:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+...
 
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+
+status = fdb_compact(db, "/tmp/db_filename2");
+...
+```
+After compaction, the previous file `/tmp/db_filename` is removed and new file `/tmp/db_filename2` is created. All DB handles referring to the DB instance automatically change their information to point to the new file, thus it is not necessary to close the existing DB handles and open the new file.
+
+Note that you do not need to manually compact the DB instance in auto-compaction mode, but still manual compaction is possible by calling `fdb_compact` API by passing `NULL` filename as follows:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+config.compaction_mode = FDB_COMPACTION_AUTO;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+
+status = fdb_compact(db, NULL);
+...
+```
+
+DB instances that created under auto-compaction mode cannot be opened under manual-compaction mode, and vice versa. To open a DB instance based on different compaction mode, it has to switch its compaction mode using `fdb_switch_compaction_mode` API:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+config.compaction_mode = FDB_COMPACTION_AUTO;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+
+status = fdb_switch_compaction_mode(db, FDB_COMPACTION_MANUAL, 0);
+status = fdb_close(db);
+
+config.compaction_mode = FDB_COMPACTION_MANUAL;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+```
+`fdb_switch_compaction_mode` also can be used for changing the compaction threshold for the given DB instance whose compaction mode is currently auto-compaction. The following example changes the compaction threshold of the DB instance from 30 to 50:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+config.compaction_mode = FDB_COMPACTION_AUTO;
+config.compaction_threshold = 30;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+
+status = fdb_switch_compaction_mode(db, FDB_COMPACTION_AUTO, 50);
+...
+```
 
 
 
