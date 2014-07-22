@@ -1,8 +1,11 @@
 ## Introduction
 
-We evaluate the performance of ForestDB with respect to initial loading time, read and write throughput, write amplification, and so forth, and compare them with LevelDB version 1.15, and RocksDB version 3.1. For fair comparisons, we have implemented a benchmark program generating Couchbase Server’s storage APIs, and API-wrapping layers for each DB are used to convert the operations into their own operations. Note that the results shown in this page are the first round of our benchmark tests, and we will share more results in various use cases later when they become available.
+We first evaluate the performance of ForestDB on a physical server with respect to initial loading time, read and write throughput, write amplification, and so forth, and compare them with LevelDB version 1.15, and RocksDB version 3.1. For fair comparisons, we have implemented a benchmark program generating Couchbase Server’s storage APIs, and API-wrapping layers for each DB are used to convert the operations into their own operations. Note that the results shown in this page are the first round of our benchmark tests, and we will share more results in various use cases later when they become available.
 
-## Evaluation Setup
+As another evaluation, we compare the performance of ForestDB with Sqlite on a mobile device. As Sqlite is a relational database library, we create a single table on Sqlite 3.7.11 for a fair comparison with a single ForestDB instance. More details are shown and discussed in the sections below.
+
+## Server-Side Performance
+### Evaluation Setup
 
 The evaluation has been performed on a 64-bit machine running Centos 6.5 (Linux 2.6.32), equipped with Intel® Xeon® E5-2620 @ 2.00 GHz CPU (6 cores, 12 threads, 15 MB L3 cache), 32 GB RAM, and Crucial M4 512GB SSD (M4-CT512M4SSD2), where the disk is formatted using the Ext4 file system.
 
@@ -26,7 +29,6 @@ Each database library is configured as follows (the rest of configurations are s
     * WAL size: 4,096 documents (corresponding to ~4 MB of write buffer size in LevelDB or RocksDB)
     * Block buffer cache size: 8 GB (Note that ForestDB’s block cache is not a high-level document cache, but just an alternative to the OS page cache. It caches data on a block (page) basis, thus differs from the cache structures in LevelDB or RocksDB.)
 
-## Evaluation Results
 ### Initial Load
 
 We first evaluate the total elapsed time and the total amount of disk writes during the initialization of each database instance using 100 million documents. Documents are inserted in a random order, where each write (put) operation is performed asynchronously in all three database instances. We do not disable compaction for both ForestDB and RocksDB. In ForestDB, we turned on ‘_wal_flush_before_commit_’ option, and a commit operation is called only once at the end of the initial load.
@@ -69,3 +71,26 @@ Finally, we evaluate the performance under the mixed load again, but the Read/Wr
 
 ![Performance with unbounded mixed load](https://cloud.githubusercontent.com/assets/381108/3653917/91c4f31a-115e-11e4-9c42-0e232fbed224.png)
 
+## Mobile-Side Performance
+### Evaluation Setup
+
+The evaluation has been performed on the Nexus 5 device running Android KitKat 4.4.2, which has Qualcomm Snapdragon 800 MSM8974 processor (quad core, 2260 MHz, Krait 400) and 2GB RAM.
+
+We initially loaded 1M documents into each database instance with a key size ranged from 8 to 32 bytes and a value size 256 bytes. Each database library is configured as follows (the rest of configurations are set up using their default values):
+
+* Sqlite
+    * Journal mode: WAL
+    * WAL size: 4096 pages
+    * Cache size: 2000 pages
+* ForestDB
+    * Snappy compression is disabled
+    * WAL size: 4096 documents
+    * Block buffer cache size: 128 MB
+
+For fair comparisons with ForestDB, a single table with two columns (key, value) is created on Sqlite. Note that increasing the cache size on Sqlite does not show significant differences in our tests because the OS page cache is still used for caching Sqlite pages.
+
+### Read-Only Performance
+
+### Write-Only Performance
+
+### Mixed Workload Performance
