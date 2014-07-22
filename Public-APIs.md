@@ -126,6 +126,37 @@ status = fdb_doc_free(doc);
 ...
 ```
 
+### Writing A Batch of Documents
+To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
+```C
+fdb_handle *db;
+fdb_doc *doc1, *doc2, *doc3;
+fdb_status status;
+...
+
+status = fdb_set(db, doc1);
+status = fdb_set(db, doc2);
+status = fdb_set(db, doc3);
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
+...
+```
+
+### Bulk Load
+If you want to load more than thousands of documents at once, `wal_flush_before_commit` option in `fdb_config` is useful. This option flushes WAL entries into HB+trie before `fdb_commit` API is called in order to restrict the overall memory consumption by WAL indexes. `fdb_commit` has only to be invoked at the end of the bulk load.
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+
+config = fdb_get_default_config();
+config.wal_flush_before_commit = true;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+
+... (do bulk write) ...
+
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
+...
+```
 
 
 
@@ -169,38 +200,6 @@ status = fdb_get_byseq(db, doc2);
 ...
 
 status = fdb_doc_free(doc2);
-...
-```
-
-Deleting A Document From A Database
------------------------------------
-Removal operation is similar to retrieval operation. The following example shows how to delete a document:
-```C
-fdb_handle *db;
-fdb_doc *doc;
-fdb_status status;
-...
-
-status = fdb_doc_create(&doc, "foo", 4, NULL, 0, NULL, 0);
-status = fdb_del(db, doc);
-status = fdb_doc_free(doc);
-...
-```
-
-
-Writing A Batch of Documents
-----------------------------
-To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
-```C
-fdb_handle *db;
-fdb_doc *doc1, *doc2, *doc3;
-fdb_status status;
-...
-
-status = fdb_set(db, doc1);
-status = fdb_set(db, doc2);
-status = fdb_set(db, doc3);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 ```
 
@@ -263,6 +262,22 @@ status = fdb_get_byoffset(db, doc2);
 ...
 ```
 
+
+Deleting A Document From A Database
+-----------------------------------
+Removal operation is similar to retrieval operation. The following example shows how to delete a document:
+```C
+fdb_handle *db;
+fdb_doc *doc;
+fdb_status status;
+...
+
+status = fdb_doc_create(&doc, "foo", 4, NULL, 0, NULL, 0);
+status = fdb_del(db, doc);
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_doc_free(doc);
+...
+```
 
 
 Simplified Key-Value Operations
