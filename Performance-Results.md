@@ -13,16 +13,18 @@ Each database library is configured as follows (the rest of configurations are s
 * LevelDB
     * Snappy compression is disabled
     * Write buffer size: 256 MB (initial load), 4 MB (otherwise)
+    * LRU buffer cache size: 8 GB
 * RocksDB
     * Snappy compression is disabled
     * Write buffer size: 256 MB (initial load), 4 MB (otherwise)
     * Maximum number of background compaction threads: 8
     * Maximum number of background memtable flushes: 8
     * Maximum number of write buffers: 8
+    * LRU buffer cache size: 8 GB
 * ForestDB
     * Snappy compression is disabled
     * WAL size: 4,096 documents (corresponding to ~4 MB of write buffer size in LevelDB or RocksDB)
-    * ForestDB’s own block cache size: 8 GB (Note that ForestDB’s block cache is not a high-level document cache, but just an alternative to the OS page cache. It caches data on a block (page) basis, thus differs from the cache structures in LevelDB or RocksDB.)
+    * Block buffer cache size: 8 GB (Note that ForestDB’s block cache is not a high-level document cache, but just an alternative to the OS page cache. It caches data on a block (page) basis, thus differs from the cache structures in LevelDB or RocksDB.)
 
 ## Evaluation Results
 ### Initial Load
