@@ -26,9 +26,9 @@ ForestDB supports a separate global buffer cache for keeping frequently accessed
 
 ![Buffer Cache Block Diagram](https://cloud.githubusercontent.com/assets/381108/3594898/3dd8bfd4-0ca9-11e4-87e0-ca5f0ae71b25.png)
 
-This global buffer cache is a shared resource among writers and readers, and consists of two global LRU lists for clean and dirty blocks, respectively. We maintain a separate AVL tree for each database file to keep track of the list of dirty blocks belonged to that file. All dirty blocks are sequentially written back to the corresponding file in an ascending order of their offset values by traversing the AVL tree, which allows us to maximize the write throughput. We also maintain a global hash table with a key {file_id, block_id} and a value {a pointer to a cache entry in either the clean or dirty list} for a fast lookup in the global buffer cache.
+This global buffer cache is a shared resource among writers and readers, and consists of a global LRU lists for opened files. We maintain a separate AVL tree for each database file to keep track of the list of dirty blocks belonged to that file. All dirty blocks are sequentially written back to the corresponding file in an ascending order of their offset values by traversing the AVL tree, which allows us to maximize the write throughput. Each file maintains a hash table with a key {hash(block_id)} and a value {a pointer to a cache entry in either the clean or dirty list} for a fast lookup in the global buffer cache.
 
-![Buffer Cache LRU](https://cloud.githubusercontent.com/assets/381108/3594897/3dd812e6-0ca9-11e4-9c28-52ce2cd8a5b1.png)
+![Buffer Cache LRU](https://cloud.githubusercontent.com/assets/5001031/3660613/6033995e-11b9-11e4-8dd5-a106e44c9306.png)
 
 ## Recovery
 
