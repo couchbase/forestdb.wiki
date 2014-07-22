@@ -2,7 +2,7 @@
 
 We first evaluate the performance of ForestDB on a physical server with respect to initial loading time, read and write throughput, write amplification, and so forth, and compare them with LevelDB version 1.15, and RocksDB version 3.1. For fair comparisons, we have implemented a benchmark program generating Couchbase Server’s storage APIs, and API-wrapping layers for each DB are used to convert the operations into their own operations. Note that the results shown in this page are the first round of our benchmark tests, and we will share more results in various use cases later when they become available.
 
-As another evaluation, we compare the performance of ForestDB with Sqlite on a mobile device. As Sqlite is a relational database library, we create a single table on Sqlite 3.7.11 for a fair comparison with a single ForestDB instance. More details are shown and discussed in the sections below.
+As another evaluation, we compare the performance of ForestDB with SQLite on a mobile device. As SQLite is a relational database library, we create a single table on SQLite 3.7.11 for a fair comparison with a single ForestDB instance. More details are shown and discussed in the sections below.
 
 ## Server-Side Performance
 ### Evaluation Setup
@@ -78,7 +78,7 @@ The evaluation has been performed on the Nexus 5 device running Android KitKat 4
 
 We initially loaded 1M documents into each database instance with a key size ranged from 8 to 32 bytes and a value size 256 bytes. Each database library is configured as follows (the rest of configurations are set up using their default values):
 
-* Sqlite
+* SQLite
     * Journal mode: WAL
     * WAL size: 4096 pages
     * Cache size: 2000 pages
@@ -87,10 +87,22 @@ We initially loaded 1M documents into each database instance with a key size ran
     * WAL size: 4096 documents
     * Block buffer cache size: 128 MB
 
-For fair comparisons with ForestDB, a single table with two columns (key, value) is created on Sqlite. Note that increasing the cache size on Sqlite does not show significant differences in our tests because the OS page cache is still used for caching Sqlite pages.
+For fair comparisons with ForestDB, a single table with two columns (key, value) is created on SQLite. Note that increasing the cache size on SQLite does not show significant differences in our tests because the OS page cache is still used for caching SQLite pages.
 
 ### Read-Only Performance
 
+We measure the time taken for retrieving 80K records randomly among 1M records. The graphs below show the comparisons between ForestDB and SQLite with respect to different key lengths (i.e., 8 bytes, 16 bytes, 32 bytes).
+
+
+ForestDB read performance is up to 8 times faster than SQLite. Especially, SQLite takes more time if a value is also retrieved along with its key. 
+
 ### Write-Only Performance
 
+We measure the time taken for updating 80K records randomly among 1M records by varying a batch size (minimum: 1, maximum: 20). The following graphs show the comparisons between ForestDB and SQLite:
+
+
+
+As shown, ForestDB performs worse than SQLite when a key size is 8 bytes and a batch size is one. The main reason for this is that the chunk size is set to eight in this test, which means that HB+-Trie is the same as a regular B+ tree. However, ForestDB shows much better (up to 2.3 times faster) write performance than SQLite as the batch size gets larger.
+
 ### Mixed Workload Performance
+
