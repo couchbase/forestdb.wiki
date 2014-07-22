@@ -115,7 +115,7 @@ Rollback operation reverts the database state to a specific point represented by
 
 ### Compaction
 
-The compaction can be performed by either calling _fdb_compact_ API manually or having a daemon thread manage the compaction automatically. The manual (default) or automated daemon compaction can be chosen when the database is opened. If the daemon compaction mode is selected, then _fdb_compact_ API will be disabled so that it cannot be invoked manually by an application side.
+The compaction can be performed by either calling _fdb_compact_ API manually or having a daemon thread manage the compaction automatically. The manual (default) or automated daemon compaction can be chosen when the database is opened. Even if the daemon compaction mode is enabled for a given database file, the manual compaction by _fdb_compact_ API can be still invoked by the application side if that database file is not being compacted by the daemon compaction thread.
 
 When the compaction task starts, it scans a given ForestDB file to retrieve each (key, metadata, value) entry and then writes it into a new file to construct a new compacted HB+-Trie. While the compaction task is running, another writer thread can still write dirty items into the WAL section of a new file, which allows the compaction thread to be interleaved with the writer thread. When the compaction task is completed, the writer thread can reflect the WAL items into the new file’s HB+-Trie by flushing the in-memory WAL index entries.
 
