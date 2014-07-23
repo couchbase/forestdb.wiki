@@ -12,6 +12,8 @@ This wiki page mainly explains ForestDB overview, its public APIs, application t
 
 - [Public APIs](https://github.com/couchbaselabs/forestdb/wiki/Public-APIs)
 
+- [Tools](https://github.com/couchbaselabs/forestdb/wiki/Tools)
+
 - [Implementation Details](https://github.com/couchbaselabs/forestdb/wiki/Implementation-Details)
 
 - [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/Bindings-to-Other-Languages)
