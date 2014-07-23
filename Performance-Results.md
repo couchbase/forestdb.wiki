@@ -93,6 +93,7 @@ For fair comparisons with ForestDB, a single table with two columns (key, value)
 
 We measure the time taken for retrieving 80K records randomly among 1M records. The graphs below show the comparisons between ForestDB and SQLite with respect to different key lengths (i.e., 8 bytes, 16 bytes, 32 bytes).
 
+![Mobile read-only performance](https://cloud.githubusercontent.com/assets/381108/3668673/bfde8062-1222-11e4-89d6-abb4d3be052c.png)
 
 ForestDB read performance is up to 8 times faster than SQLite. Especially, SQLite takes more time if a value is also retrieved along with its key. 
 
@@ -100,9 +101,18 @@ ForestDB read performance is up to 8 times faster than SQLite. Especially, SQLit
 
 We measure the time taken for updating 80K records randomly among 1M records by varying a batch size (minimum: 1, maximum: 20). The following graphs show the comparisons between ForestDB and SQLite:
 
+![Mobile write-only performance with key length 8 bytes](https://cloud.githubusercontent.com/assets/381108/3668675/c261c5b0-1222-11e4-8073-c3524c4e01e6.png)
 
+![Mobile write-only performance with key length 16 bytes](https://cloud.githubusercontent.com/assets/381108/3668677/c3f870e0-1222-11e4-9ca1-df3c43cf61e7.png)
 
-As shown, ForestDB performs worse than SQLite when a key size is 8 bytes and a batch size is one. The main reason for this is that the chunk size is set to eight in this test, which means that HB+-Trie is the same as a regular B+ tree. However, ForestDB shows much better (up to 2.3 times faster) write performance than SQLite as the batch size gets larger.
+![Mobile write-only performance with key length 32 bytes](https://cloud.githubusercontent.com/assets/381108/3668679/c56ba758-1222-11e4-927c-7c9786903f2c.png)
+
+As shown, ForestDB shows much better (up to 2.3 times faster) write performance than SQLite as the batch size gets larger. When the batch size is very small (e.g., one in this case), ForestDB performs worse because it incurs more write amplification than SQLite due to its append-only storage model.
 
 ### Mixed Workload Performance
 
+For a mixed workload, two separate threads are used to read and update 80K records randomly among 1M records, respectively. We measure the time taken for completing these two threads. The graphs below show the comparisons between ForestDB and SQLite.
+
+![Mobile mixed workload performance](https://cloud.githubusercontent.com/assets/381108/3668680/c7f82f50-1222-11e4-93e0-38e843bc10c0.png)
+
+ForestDB shows much faster performance (up to 7 times) than SQLite in all mixed workload tests performed.
