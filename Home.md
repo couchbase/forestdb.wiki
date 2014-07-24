@@ -23,4 +23,7 @@ This wiki page mainly explains ForestDB overview, its public APIs, application t
 - [Performance Results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results)
 
 - [Future Work](https://github.com/couchbaselabs/forestdb/wiki/Future-Work)
- 
+
+
+## Releases
+* ForestDB 1.0 Beta released (Aug, 2014)
