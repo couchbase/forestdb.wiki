@@ -3,7 +3,7 @@ Public APIs
 The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
 
 
-Creating & Opening Database
+Creating & Opening A Database
 -----------------------------
 Each ForestDB instance has a unique name, that is used as a prefix of path-names for corresponding DB files. The following example shows how to create and open a DB instance. Note that the default configuration creates a new DB file if it does not exist.
 
@@ -25,7 +25,7 @@ assert(status == FDB_RESULT_SUCCESS);
 Almost all ForestDB API calls return their results as `fdb_status` type. The return value will be `FDB_RESULT_SUCCESS` if the call succeeded. Otherwise, the value has an error number defined in [fdb_errors.h][fdb_errors]
 
 
-Closing Database
+Closing A Database
 ------------------
 If you want to close a DB handle, call `fdb_close` as follows:
 
@@ -49,7 +49,7 @@ assert(status == FDB_RESULT_SUCCESS);
 ```
 
 
-Creating a Document
+Creating A Document
 -------------------
 As we aforementioned, ForestDB performs indexing on a per-document basis. To create a document, you can use `fdb_doc_create` API call.
 
@@ -74,8 +74,23 @@ status = fdb_doc_create(&doc2, NULL, 0, NULL, 0, NULL, 0);
 status = fdb_doc_create(&doc3, "bar", 4, NULL, 0, "baz", 4);
 ```
 
+Changing A Document's Contents
+-------------------------------
+If you want to change the metadata or body of a document, call `fdb_doc_update` API:
+```C
+...
+fdb_doc *doc;
+fdb_status status;
 
-Destroying a Document
+status = fdb_doc_create(&doc, "foo", 4, "00", 3, "bar", 4);
+assert(status == FDB_RESULT_SUCCESS);
+status = fdb_doc_update(&doc, "11", 3, "baz", 4);
+assert(status == FDB_RESULT_SUCCESS);
+...
+```
+
+
+Destroying A Document
 ---------------------
 To free a document, just call `fdb_doc_free`:
 ```C
@@ -88,7 +103,7 @@ assert(status == FDB_RESULT_SUCCESS);
 ```
 
 
-Inserting a Document Into Database
+Inserting A Document Into A Database
 ------------------------------------
 The following example shows how to insert a document into a DB instance:
 ```C
@@ -126,7 +141,7 @@ status = fdb_doc_free(doc);
 ...
 ```
 
-### Writing a Batch of Documents
+### Writing A Batch of Documents
 To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
 ```C
 fdb_handle *db;
@@ -172,7 +187,7 @@ status = fdb_open(&db, "/tmp/db_filename", &config);
 ```
 
 
-Retrieving A Document From Database
+Retrieving A Document From A Database
 -------------------------------------
 
 ForestDB provides two kinds of retrieval methods: retrieval by key and retrieval by sequence number. If you want to get a document using its key, create a document with empty meta and body fields, and call `fdb_get`:
@@ -191,7 +206,7 @@ status = fdb_doc_free(doc);
 ```
 If the target document is found, then the meta and body fields of `doc` will be filled with those of the corresponding document.
 
-Sequence number is a monotonic counter for each DB instance, that is starting from 1 and increased at every mutation (i.e., insert, update, delete). It is defined as `fdb_seqnum_t` type, and each document includes `offset` field whose value is given at update operation. To get a document using sequence number, create an empty document, assign a sequence number to it, and call `fdb_get_byseq`:
+Sequence number is a monotonic counter for each DB instance, that is starting from 1 and increased at every mutation (i.e., insert, update, delete). It is defined as `fdb_seqnum_t` type, and each document contains `offset` field whose value is given at update operation. To get a document using sequence number, create an empty document, assign a sequence number to it, and call `fdb_get_byseq`:
 ```C
 fdb_handle *db;
 fdb_doc *doc1, *doc2;
@@ -216,7 +231,7 @@ status = fdb_doc_free(doc2);
 ```
 
 
-Reading Metadata of a Document
+Reading Metadata of A Document
 ------------------------------
 For getting a document's metadata only excluding its body, ForestDB provides two operations: `fdb_get_metaonly` and `fdb_get_metaonly_byseq`. Their usage is same as those of `fdb_get` and `fdb_get_byseq`:
 ```C
@@ -247,7 +262,7 @@ In the case of `fdb_get_metaonly_byseq`, both key and metadata are returned by c
 
 
 
-Retrieving a Document Using Disk Offset
+Retrieving A Document Using Disk Offset
 -------------------------------------------
 Documents also can be retrieved by their disk offset. The offset is defined as a 64-bit unsigned integer type, and each document contains `offset` field whose value is given by `fdb_set`, `fdb_get`, `fdb_get_byseq`, `fdb_get_metaonly`, and `fdb_get_metaonly_byseq` API calls. To get a document using disk offset, create an empty document, assign a disk offset to it, and call `fdb_get_byoffset`:
 
@@ -273,7 +288,7 @@ status = fdb_get_byoffset(db, doc2);
 ```
 
 
-Deleting a Document From Database
+Deleting A Document From A Database
 -----------------------------------
 Removal operation is similar to retrieval operation. The following example shows how to delete a document:
 ```C
@@ -477,7 +492,7 @@ status = fdb_iterator_seek(itr_key, "car", 4);
 If the given key does not exist, `fdb_iterator_seek` returns the smallest key greater than the given key.
 
 
-Getting Information of an DB Instance
+Getting Information of A DB Instance
 ------------------------------------
 You can get a brief information about a DB instance using `fdb_get_dbinfo` API call:
 ```C
@@ -499,7 +514,7 @@ The return type is `fdb_info` that contains information as follows:
  - `file_size`: The total size of the DB file.
 
 
-Creating a Snapshot
+Creating A Snapshot
 -------------------
 ForestDB can create a snapshot of a specific DB instance, using a sequence number that corresponds to one of commits that have been persisted in the same database instance. The following example shows how to create a snapshot:
 ```C
