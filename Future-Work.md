@@ -22,7 +22,7 @@ We plan to work on various new features and add them to ForestDB in the upcoming
     * When there are a lot of documents (e.g., billions of documents) in a ForestDB instance, a compaction task can take very long time; from tens of minutes to several hours. If ForestDB shuts down during the compaction, then all new documents should be moved from the new (partially compacted) file to the old file upon the next open operation, and we have to start over the compaction again. This can be significant unnecessary overhead. If ForestDB supports pause/resume of compaction, then this unnecessary overhead can be easily avoided.
 
 * **N1QL query language support**
-    * [N1QL](http://www.couchbase.com/communities/n1ql) query language was recently proposed by Couchbase query language team. We plan to implement the lightweight query processor on top of ForestDB to process a query expressed in N1QL.
+    * [N1QL](http://www.couchbase.com/communities/n1ql) is a new query language for JSON document database and was recently proposed by Couchbase query language team. We plan to implement the lightweight query processor on top of ForestDB to process a query expressed in N1QL.
 
 * **Reverse iteration through an iterator**
     * ForestDB only supports the forward iteration through an iterator at this moment, and needs to extend the iterator implementation to support the reverse iteration.
