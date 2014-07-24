@@ -7,11 +7,11 @@ As another evaluation, we compare the performance of ForestDB with SQLite on a m
 ## Server-Side Performance
 ### Evaluation Setup
 
-The evaluation has been performed on a 64-bit machine running Centos 6.5 (Linux 2.6.32), equipped with Intel® Xeon® E5-2620 @ 2.00 GHz CPU (6 cores, 12 threads, 15 MB L3 cache), 32 GB RAM, and Crucial M4 512GB SSD (M4-CT512M4SSD2), where the disk is formatted using the Ext4 file system.
+The evaluation was performed on a 64-bit machine running Centos 6.5 (Linux 2.6.32), equipped with Intel® Xeon® E5-2620 @ 2.00 GHz CPU (6 cores, 12 threads, 15 MB L3 cache), 32 GB RAM, and a Crucial M4 512GB SSD (M4-CT512M4SSD2), where the disk was formatted using the Ext4 file system.
 
 We initialized each database instance using 100 million documents whose key size is 32 bytes and value size is approximately 1KB. The total working set size is around 90 GB, which is about 3x larger than the RAM capacity, thus the performance is mostly bounded by disk I/O.
 
-Each database library is configured as follows (the rest of configurations are set up using their default values):
+Each database library is configured as follows (parameters not listed here have their default values):
 
 * LevelDB
     * Snappy compression is disabled
@@ -31,11 +31,11 @@ Each database library is configured as follows (the rest of configurations are s
 
 ### Initial Load
 
-We first evaluate the total elapsed time and the total amount of disk writes during the initialization of each database instance using 100 million documents. Documents are inserted in a random order, where each write (put) operation is performed asynchronously in all three database instances. We do not disable compaction for both ForestDB and RocksDB. In ForestDB, we turned on ‘_wal_flush_before_commit_’ option, and a commit operation is called only once at the end of the initial load.
+We first evaluate the total elapsed time and the total amount of disk writes during the initialization of each database instance using 100 million documents. Documents are inserted in a random order, where each write (put) operation is performed asynchronously in all three database instances. We do not disable compaction for both ForestDB and RocksDB. In ForestDB, we enable the ‘_wal_flush_before_commit_’ option, and a commit operation is called only once at the end of the initial load.
 
-In LevelDB and RocksDB, document insertions are sequentially logged first, and then merged into SSTables. This background merge process degrades the overall throughput and latency for a long time even though the initial load is already done. We denote the elapsed time and disk writes required for the merge process after the completion of the initial load as red bars in the graphs below. It might be arguable whether this merging overhead should be accounted in the initial load performance or not. However, a database instance should be in an ordered state with respect to its primary index key when the initial load is completed, so that it can be operational instantly to support CRUD (Create, Read, Update, Delete) operations efficiently.
+In LevelDB and RocksDB, document insertions are sequentially logged first, and then merged into SSTables. This background merge process degrades the overall throughput and latency for a long time even after the initial load is complete. We denote the elapsed time and disk writes required for the merge process after the completion of the initial load as red bars in the graphs below. It is arguable whether this merging overhead should be accounted in the initial load performance or not. However, a database instance should be in an ordered state with respect to its primary index key when the initial load is completed, so that it can be operational instantly to support CRUD (Create, Read, Update, Delete) operations efficiently.
 
-The results show that ForestDB takes 106 minutes to load 100 million documents, and incurs 244 GB disk writes which is 2.7x larger than the total data size.
+The results show that ForestDB takes 106 minutes to load 100 million documents, and incurs 244 GB of disk writes, which is 2.7x larger than the total data size.
 
 ![Total elapsed time for the initial load](https://cloud.githubusercontent.com/assets/381108/3653908/81fa80f8-115e-11e4-85e0-8bd95c5e883e.png)
 
@@ -49,9 +49,9 @@ We measure the read performance by varying the number of reader threads from one
 
 ### Write-Only Performance
 
-In order to assess write performance, we randomly update a batch of documents using a single writer thread, varying the write batch size from 1 to 256. Every batch of updates is written into disk synchronously. For a fair comparison, we set the write buffer size of RocksDB and LevelDB to 4 MB, which almost corresponds to 4096 documents of the WAL size in ForestDB (but it is still advantageous to RocksDB because RocksDB maintains up to 8 write buffers).
+In order to assess write performance, we randomly update a batch of documents using a single writer thread, varying the write batch size from 1 to 256. Every batch of updates is written to disk synchronously. For a fair comparison, we set the write buffer size of RocksDB and LevelDB to 4 MB, which almost corresponds to 4096 documents of the WAL size in ForestDB (but it is still advantageous to RocksDB because RocksDB maintains up to 8 write buffers).
 
-The write throughput of ForestDB becomes better as the write batch size gets larger. We also measure the write amplification per document update, and ForestDB requires 7x-20x more disk writes to synchronously update a document on average. Note that the measured average write amplifications of RocksDB and LevelDB are 31x-35x and 166x-387x, respectively.
+The write throughput of ForestDB becomes better as the write batch size gets larger. We also measure the write amplification per document update: ForestDB requires 7x-20x more disk writes to synchronously update a document on average. Note that the measured average write amplifications of RocksDB and LevelDB are 31x-35x and 166x-387x, respectively.
 
 ![Write-only performance](https://cloud.githubusercontent.com/assets/381108/3653912/87b461b2-115e-11e4-84e8-d2524eda727e.png)
 
@@ -59,24 +59,24 @@ The write throughput of ForestDB becomes better as the write batch size gets lar
 
 ### Mixed Workload Performance (Fixed Ratio)
 
-We evaluate the overall performance of each database instance using mixed workloads. The write batch size is fixed to 16 documents, and the ratio of write operations to the total operations is set to 20%. This means that both reader and writer threads would wait the others to strictly maintain the given Read/Write ratio.
+We evaluate the overall performance of each database instance using mixed workloads. The write batch size is fixed to 16 documents, and the ratio of write operations to total operations is set to 20%. This means that both reader and writer threads wait for the others, to strictly maintain the given Read/Write ratio.
 
-We use a single writer thread, and change the number of reader threads from one to eight. All operations are occurred in a random order, where every write batch operation is performed synchronously.
+We use a single writer thread, and change the number of reader threads from one to eight. All operations occur in random order, where every write batch operation is performed synchronously.
 
 ![Performance with bounded mixed load](https://cloud.githubusercontent.com/assets/381108/3653915/8d0582fe-115e-11e4-8c25-114a4fa2934d.png)
 
 ### Mixed Workload Performance (Unrestricted Ratio)
 
-Finally, we evaluate the performance under the mixed load again, but the Read/Write ratio is not restricted at this time. As in the previous evaluation, we use a single writer thread and multiple reader threads. All reader and writer threads continuously read or write documents in their maximum capacity. All operations are occurred in a random order, and each write batch operation is performed synchronously. Note that the write batch size is fixed to 256 documents in this evaluation.
+Finally, we evaluate performance under the mixed load again, but this time the Read/Write ratio is not restricted. As in the previous evaluation, we use a single writer thread and multiple reader threads. All reader and writer threads continuously read or write documents at their maximum capacity. All operations occur in random order, and each write batch operation is performed synchronously. Note that the write batch size is fixed at 256 documents in this evaluation.
 
 ![Performance with unbounded mixed load](https://cloud.githubusercontent.com/assets/381108/3653917/91c4f31a-115e-11e4-9c42-0e232fbed224.png)
 
 ## Mobile-Side Performance
 ### Evaluation Setup
 
-The evaluation has been performed on the Nexus 5 device running Android KitKat 4.4.2, which has Qualcomm Snapdragon 800 MSM8974 processor (quad core, 2260 MHz, Krait 400) and 2GB RAM.
+The mobile evaluation has been performed on a Google Nexus 5 device running Android KitKat 4.4.2, which has a Qualcomm Snapdragon 800 MSM8974 processor (quad core, 2260 MHz, Krait 400) and 2GB RAM.
 
-We initially loaded 1M documents into each database instance with a key size ranged from 8 to 32 bytes and a value size 256 bytes. Each database library is configured as follows (the rest of configurations are set up using their default values):
+We initially loaded 1M documents into each database instance with a key size ranging from 8 to 32 bytes and a value size of 256 bytes. Each database library is configured as follows (parameters not listed here have their default values):
 
 * SQLite
     * Journal mode: WAL
@@ -99,7 +99,7 @@ ForestDB read performance is up to 8 times faster than SQLite. Especially, SQLit
 
 ### Write-Only Performance
 
-We measure the time taken for updating 80K records randomly among 1M records by varying a batch size (minimum: 1, maximum: 20). The following graphs show the comparisons between ForestDB and SQLite:
+We measure the time taken to update 80K records randomly among 1M records by varying a batch size (minimum: 1, maximum: 20). The following graphs show the comparisons between ForestDB and SQLite:
 
 ![Mobile write-only performance with key length 8 bytes](https://cloud.githubusercontent.com/assets/381108/3668675/c261c5b0-1222-11e4-8073-c3524c4e01e6.png)
 
@@ -107,11 +107,11 @@ We measure the time taken for updating 80K records randomly among 1M records by 
 
 ![Mobile write-only performance with key length 32 bytes](https://cloud.githubusercontent.com/assets/381108/3668679/c56ba758-1222-11e4-927c-7c9786903f2c.png)
 
-As shown, ForestDB shows much better (up to 2.3 times faster) write performance than SQLite as the batch size gets larger. When the batch size is very small (e.g., one in this case), ForestDB performs worse because it incurs more write amplification than SQLite due to its append-only storage model.
+ForestDB shows much better (up to 2.3 times faster) write performance than SQLite as the batch size gets larger. When the batch size is very small (e.g., one in this case), ForestDB performs worse because it incurs more write amplification than SQLite due to its append-only storage model.
 
 ### Mixed Workload Performance
 
-For a mixed workload, two separate threads are used to read and update 80K records randomly among 1M records, respectively. We measure the time taken for completing these two threads. The graphs below show the comparisons between ForestDB and SQLite.
+For a mixed workload, two separate threads are used to read and update 80K records randomly among 1M records, respectively. We measure the time taken for completing these two threads. The graphs below show the comparison between ForestDB and SQLite.
 
 ![Mobile mixed workload performance](https://cloud.githubusercontent.com/assets/381108/3668680/c7f82f50-1222-11e4-93e0-38e843bc10c0.png)
 
