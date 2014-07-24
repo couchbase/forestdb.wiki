@@ -1,6 +1,6 @@
 ## Access Tool
 
-_forestdb_dump_ provides various ways for accessing ForestDB database instances. For more details, running _forestdb_dump_ without any parameters shows various options that we support. The following show some typical examples for running this tool:
+The _forestdb_dump_ tool provides various ways to read ForestDB database instances. For more details, running _forestdb_dump_ without any parameters shows the supported options. The following show some typical examples for running this tool:
 
 * Retrieve a specific key, metadata, and value
 ```
@@ -22,7 +22,7 @@ Doc ID: yyywxlljkgynhfcfukjdwomqjirkaocv
     Body: [D8W$'WmA}6_V)$]caLlylGS]R9(GVqHh<*Yu]7:m./92@"3Y5vwx/W`S{>GabbK5H;k3ud-h\;,U5UvM-%Q{v7W510:s&&0J9i.
 ```
 
-* Retrieve all the keys, their metadata, and values by the ascending order of a key
+* Retrieve all the keys, their metadata, and values in ascending key order
 ```
 $ ./forestdb_dump --byid test.fdb
 DB header info:
@@ -41,7 +41,7 @@ Doc ID: aaakgaaxatvvjpaigpmpvtvohkjqisey
     ...
 ```
 
-* Retrieve all the keys, their metadata, and values by the ascending order of a sequence number
+* Retrieve all the keys, their metadata, and values in ascending sequence (chronological) order
 ```
 $ ./forestdb_dump --byseq test.fdb
 DB header info:
