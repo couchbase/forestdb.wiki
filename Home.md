@@ -1,34 +1,34 @@
 # ForestDB
 
-ForestDB is a fast key-value storage engine that is based on Hierarchical B+-Tree based Trie, called HB+-Trie, and was written in C++ and developed by Couchbase Caching and Storage Team to provide a scalable and high performance storage layer for [Couchbase NoSQL database](http://www.couchbase.com).
+ForestDB is a fast key-value storage engine that is based on a Hierarchical B+-Tree based Trie, or _HB+-Trie_. It was written in C++ and developed by Couchbase's Caching and Storage Team to provide a scalable and high performance storage layer for the [Couchbase NoSQL database](http://www.couchbase.com).
 
-ForestDB can support efficient indexing and retrieval on a large number of variable-length keys, in terms of block device I/O operations. As discussed in [Performance](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results) section, it especially shows much better I/O performance in Solid-State Drives (SSDs). We have tested ForestDB on various server OS environments (Centos, Ubuntu, Mac OS x, Windows) and mobile OSs (iOS, Android)
+ForestDB can support efficient indexing and retrieval on a large number of variable-length keys, in terms of block device I/O operations. As discussed in the [[Performance|Performance-Results]] section, it especially shows much better I/O performance on Solid-State Drives (SSDs). We have tested ForestDB in various server OS environments (Centos, Ubuntu, Mac OS X, Windows) and mobile OSs (iOS, Android).
 
 ## Contents
 
-This wiki page mainly explains ForestDB overview, public APIs, implementation, integration into [Couchbase Lite](http://www.couchbase.com/mobile), performance results, and the future work:
+This wiki provides a ForestDB overview, and describes the public APIs, implementation, integration into [Couchbase Lite](http://www.couchbase.com/mobile), performance results, and future work:
 
-- [Overview](https://github.com/couchbaselabs/forestdb/wiki/Overview)
+- [[Overview]]
 
-- [Public APIs](https://github.com/couchbaselabs/forestdb/wiki/Public-APIs)
+- [[Public APIs]]
 
-- [Tools](https://github.com/couchbaselabs/forestdb/wiki/Tools)
+- [[Tools]]
 
-- [Implementation Details](https://github.com/couchbaselabs/forestdb/wiki/Implementation-Details)
+- [[Implementation Details]]
 
-- [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/Bindings-to-Other-Languages)
+- [[Bindings to Other Languages]]
 
-- [Integration into Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/Integration-into-Couchbase-Lite)
+- [[Integration into Couchbase Lite]]
 
-- [Performance Results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results)
+- [[Performance Results]]
 
-- [Future Work](https://github.com/couchbaselabs/forestdb/wiki/Future-Work)
+- [[Future Work]]
 
 ## Releases
 * ForestDB 1.0 Beta released (Aug, 2014)
 
 ## License
-ForestDB is currently licensed by [Apache 2.0 license](https://github.com/couchbaselabs/forestdb/blob/master/LICENSE).
+ForestDB is currently released under the [Apache 2.0 license](https://github.com/couchbaselabs/forestdb/blob/master/LICENSE).
 
 ## Code Contribution
 
