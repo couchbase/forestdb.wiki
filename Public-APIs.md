@@ -1,6 +1,6 @@
 Public APIs
 ===========
-The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body (value), where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
+The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
 
 
 Creating & Opening A Database
@@ -142,7 +142,7 @@ status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ```
 
 ### Bulk Load
-If you want to load more than thousands of documents at once, `wal_flush_before_commit` option in `fdb_config` is useful. This option flushes WAL entries into HB+trie before `fdb_commit` API is called in order to restrict the overall memory consumption by WAL indexes. `fdb_commit` has only to be invoked at the end of the bulk load.
+If you want to load more than thousands of documents at once, `wal_flush_before_commit` option in `fdb_config` is useful. This option flushes WAL entries into HB+trie before `fdb_commit` API is called in order to restrict the overall memory consumption by WAL indexes. `fdb_commit` has only to be invoked once at the end of the bulk load.
 ```C
 fdb_handle *db;
 fdb_status status;
@@ -158,6 +158,18 @@ status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 ```
 
+### Document Compression
+Documents can be stored as a compressed form when they are written in the disk. ForestDB provides a compression option in `fdb_config`, that compresses and decompresses the body of documents using [Snappy][snappy] library. You can enable the option as follows:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+
+config = fdb_get_default_config();
+config.compress_document_body = true;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+```
 
 
 Retrieving A Document From A Database
@@ -233,8 +245,6 @@ status = fdb_get_metaonly_byseq(db, doc);
 
 In the case of `fdb_get_metaonly_byseq`, both key and metadata are returned by calling the API.
 
-Note that documents deleted using `fdb_del` are not physically removed at that time, and ForestDB lazily purges those documents after the period configured in `fdb_config`. Although the deleted documents cannot be retrieved by `fdb_get` or `fdb_get_byseq` API call, but you can still read their metadata by calling `fdb_get_metaonly` or `fdb_get_metaonly_byseq` until they are purged from the DB.
-
 
 
 Retrieving A Document Using Disk Offset
@@ -276,6 +286,49 @@ status = fdb_doc_create(&doc, "foo", 4, NULL, 0, NULL, 0);
 status = fdb_del(db, doc);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
+...
+```
+
+### Adjusting Purging Interval
+Note that documents deleted using `fdb_del` are not physically removed at that time, and ForestDB lazily purges those documents after the period configured in `fdb_config`. Although the deleted documents cannot be retrieved by `fdb_get` or `fdb_get_byseq` API call, but you can still read their metadata by calling `fdb_get_metaonly` or `fdb_get_metaonly_byseq` until they are purged from the DB.
+
+You can change the purging interval defined in `fdb_config` as follows:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+
+config = fdb_get_default_config();
+config.purging_interval = 3600;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+```
+The unit of the purging interval is in second, and deleted documents are immediately purged at the right next compaction if it is set to zero.
+
+
+
+WAL Flush Threshold
+-------------------
+Document updates in ForestDB are first logged in WAL, and reflected into HB+trie next. WAL entries are automatically flushed when `fdb_commit` is called, and the total number of documents in WAL exceeds a configured threshold in `fdb_config`. The default value is 4,096 documents, and you can change the threshold as follows:
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+
+config = fdb_get_default_config();
+config.wal_threshold = 65536;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+```
+
+### Manually Flushing WAL Entries
+If you want to manually flush WAL entries before it reaches the threshold, call `fdb_commit` with `FDB_COMMIT_MANUAL_WAL_FLUSH` option as follows:
+```C
+fdb_handle *db;
+fdb_status status;
+...
+
+status = fdb_commit(db, FDB_COMMIT_MANUAL_WAL_FLUSH);
 ...
 ```
 
@@ -628,8 +681,74 @@ status = fdb_switch_compaction_mode(db, FDB_COMPACTION_AUTO, 50);
 ```
 
 
+Using Custom Comparison Function
+--------------------------------
+ForestDB supports pluggable custom comparison function for both fixed-size primitive type keys and variable-length keys. Custom comparison functions get two pointers for corresponding keys, `key1` and `key2` for example, and return zero if two keys are equal, negative value if `key1 < key2`, positive value if `key1 > key2`.
+
+The following code represents an example that uses a custom comparison function for `double` primitive type:
+
+* Custom comparison function for `double` type:
+```C
+int _cmp_double(void *key1_ptr, void *key2_ptr)
+{
+    double key1, key2;
+    key1 = *(double *)key1_ptr;
+    key2 = *(double *)key2_ptr;
+
+    if (key1 < key2) return -1;
+    else if (key1 > key2) return 1;
+    else return 0;
+}
+```
+```C
+fdb_handle *db;
+fdb_doc *doc;
+fdb_status status;
+fdb_config config;
+double key;
+void *value;
+size_t value_len;
+...
+
+config = fdb_get_default_config();
+config.cmp_fixed = _cmp_double;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+
+status = fdb_doc_create(&doc,
+                        (void *)&key, sizeof(double),
+                        NULL, 0, value, value_len);
+status = fdb_set(db, doc);
+status = fdb_doc_free(doc);
+...
+```
+
+The next example shows how to define and use a custom comparison function for variable-length keys:
+
+* Custom comparison function that compares only last four bytes in each key:
+```C
+int _cmp_substring(void *key1, size_t keylen1,
+                   void *key2, size_t keylen2)
+{
+    if (keylen1 < 4 || keylen2 < 4) return 0;
+
+    return memcmp((char*)key1 + keylen1 - 4,
+                  (char*)key2 + keylen2 - 4, 4);
+}
+```
+```C
+fdb_handle *db;
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+config.cmp_variable = _cmp_substring;
+status = fdb_open(&db, "/tmp/db_filename", &config);
+...
+```
 
 
 [fdb_errors]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_errors.h
-
+[snappy]:https://code.google.com/p/snappy/
 
