@@ -1,6 +1,6 @@
 Public APIs
 ===========
-The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
+The examples of ForestDB APIs described in this page are based on C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body (value), where each of which is an arbitrary length of byte stream. Documents are internally stored in a lexicographically sorted order of key by default.
 
 
 Creating & Opening A Database
