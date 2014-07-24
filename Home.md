@@ -24,6 +24,10 @@ This wiki page mainly explains ForestDB overview, public APIs, implementation, a
 
 - [Future Work](https://github.com/couchbaselabs/forestdb/wiki/Future-Work)
 
-
 ## Releases
 * ForestDB 1.0 Beta released (Aug, 2014)
+
+## License
+ForestDB is currently licensed by [Apache 2.0 license](https://github.com/couchbaselabs/forestdb/blob/master/LICENSE).
+
+## Contributions
