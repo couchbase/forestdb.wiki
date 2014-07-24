@@ -18,7 +18,7 @@ This wiki page mainly explains ForestDB overview, public APIs, implementation, i
 
 - [Bindings to Other Languages](https://github.com/couchbaselabs/forestdb/wiki/Bindings-to-Other-Languages)
 
-- [Integration into Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/Integration-into-CouchbaseLite)
+- [Integration into Couchbase Lite](https://github.com/couchbaselabs/forestdb/wiki/Integration-into-Couchbase-Lite)
 
 - [Performance Results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results)
 
