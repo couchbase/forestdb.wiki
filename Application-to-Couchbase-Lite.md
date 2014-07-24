@@ -1,0 +1,1 @@
+In this section, we will explain how ForestDB is integrated into Couchbase Lite.
