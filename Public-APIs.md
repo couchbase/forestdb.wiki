@@ -88,6 +88,7 @@ status = fdb_doc_update(&doc, "11", 3, "baz", 4);
 assert(status == FDB_RESULT_SUCCESS);
 ...
 ```
+This example modifies the metadata and body of the document `doc` from `00` and `bar` to `11` and `baz`, respectively.
 
 
 Destroying A Document
@@ -119,7 +120,9 @@ status = fdb_doc_free(doc);
 ...
 ```
 
-To insert a document, just call `fdb_set`. You have to invoke `fdb_commit` to commit the update into the DB instance. `fdb_commit` API internally calls `fsync` to synchronously write the dirty data into the disk. Without calling `fdb_commit`, the document would be lost after closing the DB or system failure. If a document that has the same key already exists, ForestDB overwrites it with new document. The document once inserted into the DB should be freed if it is not used anymore, since its contents are copied into the DB.
+`fdb_set` API inserts a document into a DB instance. You have to invoke `fdb_commit` to commit the update of the DB instance. `fdb_commit` API internally calls `fsync` to synchronously write the dirty data into the disk. Without calling `fdb_commit`, the document would be lost after closing the DB handle or system failure. 
+
+If a document that has the same key already exists, ForestDB overwrites it with new document. The document once inserted into the DB should be freed if it is not used anymore, since its contents are copied into the DB.
 
 ### Asynchronous Write
 If you want to write data to disk asynchronously, ForestDB supports an option for asynchronous commit mode in `fdb_config`. The following example shows how to write a document and commit the update asynchronously. Note that `fdb_commit` should be called even though the DB instance is opened with asynchronous option.
@@ -359,6 +362,7 @@ fdb_status status;
 ...
 
 status = fdb_set_kv(db, "foo", 4, "bar", 4);
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 ```
 
@@ -384,6 +388,7 @@ fdb_status status;
 ...
 
 status = fdb_del_kv(db, "foo", 4);
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 ```
 
@@ -398,6 +403,7 @@ size_t value_len;
 
 status = fdb_doc_create(&doc1, "foo", 4, "00", 3, "bar", 4);
 status = fdb_set(db, doc1);
+status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 
 status = fdb_get_kv(db, "foo", 4, &value, &value_len);
@@ -766,4 +772,3 @@ status = fdb_open(&db, "/tmp/db_filename", &config);
 
 [fdb_errors]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_errors.h
 [snappy]:https://code.google.com/p/snappy/
-
