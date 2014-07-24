@@ -30,4 +30,5 @@ This wiki page mainly explains ForestDB overview, public APIs, implementation, a
 ## License
 ForestDB is currently licensed by [Apache 2.0 license](https://github.com/couchbaselabs/forestdb/blob/master/LICENSE).
 
-## Contributions
+## Code Contribution
+
