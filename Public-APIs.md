@@ -320,7 +320,7 @@ status = fdb_doc_free(doc);
 ```
 
 ### Adjusting Purging Interval
-Note that documents deleted using `fdb_del` are not physically removed at that time (since the database file is append-only.) ForestDB lazily purges those documents upon the next compaction after the period configured in `fdb_config`. Although the deleted documents cannot be retrieved by `fdb_get` or `fdb_get_byseq`, you can still read their metadata by calling `fdb_get_metaonly` or `fdb_get_metaonly_byseq` until they are purged from the DB.
+Note that documents deleted using `fdb_del` are not physically removed at that time (since the database file is append-only). ForestDB lazily purges those documents upon the next compaction after the period configured in `fdb_config`. Although the deleted documents cannot be retrieved by `fdb_get` or `fdb_get_byseq`, you can still read their metadata by calling `fdb_get_metaonly` or `fdb_get_metaonly_byseq` until they are purged from the DB.
 
 You can change the purging interval defined in `fdb_config` as follows:
 ```C
