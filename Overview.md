@@ -135,6 +135,8 @@ We recommend choosing one of the following options in interleaving write and com
 
 * The compaction is automatically managed and performed by the daemon thread inside the ForestDB engine, while an application writer thread performs regular write operations which can be interleaved with the ForestDB daemon compaction thread. This still provides better disk utilization than the serialized approach, while simplifying the application code. However, the first two approaches give the application more flexibility in scheduling and executing a compaction task.
 
+If compaction is managed by a separate thread in the application or the daemon thread inside ForestDB, then there are possible race conditions in using `fdb_snapshot` and `fdb_rollback` APIs. Those APIs will return an error, if the compaction thread just finishes compacting a given database file when those APIs calls are made with an earlier sequence number that is already removed by the compaction.
+
 ### Compression
 
 The application can choose to enable data compression of keys' values. ForestDB uses the [Snappy](https://code.google.com/p/snappy/) library, which provides a moderate degree of compression with low CPU overhead.
