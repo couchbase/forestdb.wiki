@@ -60,7 +60,7 @@ As we mentioned, ForestDB performs indexing on a per-document basis. To create a
 fdb_doc *doc;
 fdb_status status;
 
-status = fdb_doc_create(&doc, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc, "foo", 3, "00", 2, "bar", 3);
 assert(status == FDB_RESULT_SUCCESS);
 ...
 ```
@@ -71,9 +71,9 @@ Note that any field can be empty:
 fdb_doc *doc1, *doc2, *doc3;
 fdb_status status;
 
-status = fdb_doc_create(&doc1, "foo", 4, NULL, 0, NULL, 0);
+status = fdb_doc_create(&doc1, "foo", 3, NULL, 0, NULL, 0);
 status = fdb_doc_create(&doc2, NULL, 0, NULL, 0, NULL, 0);
-status = fdb_doc_create(&doc3, "bar", 4, NULL, 0, "baz", 4);
+status = fdb_doc_create(&doc3, "bar", 3, NULL, 0, "baz", 3);
 ```
 
 Changing A Document's Contents
@@ -85,9 +85,9 @@ If you want to change the metadata or body of a document in memory, call `fdb_do
 fdb_doc *doc;
 fdb_status status;
 
-status = fdb_doc_create(&doc, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc, "foo", 3, "00", 2, "bar", 3);
 assert(status == FDB_RESULT_SUCCESS);
-status = fdb_doc_update(&doc, "11", 3, "baz", 4);
+status = fdb_doc_update(&doc, "11", 2, "baz", 3);
 assert(status == FDB_RESULT_SUCCESS);
 ...
 ```
@@ -116,7 +116,7 @@ fdb_doc *doc;
 fdb_status status;
 ...
 
-status = fdb_doc_create(&doc, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
@@ -142,7 +142,7 @@ config.durability_opt = FDB_DRB_ASYNC;
 status = fdb_open(&db, "/tmp/db_filename", &config);
 ...
 
-status = fdb_doc_create(&doc, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
@@ -205,7 +205,7 @@ fdb_doc *doc;
 fdb_status status;
 ...
 
-status = fdb_doc_create(&doc, "foo", 4, NULL, 0, NULL, 0);
+status = fdb_doc_create(&doc, "foo", 3, NULL, 0, NULL, 0);
 status = fdb_get(db, doc);
 ...
 
@@ -224,7 +224,7 @@ fdb_status status;
 fdb_seqnum_t seqnum;
 ...
 
-status = fdb_doc_create(&doc1, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc1, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc1);
 seqnum = doc1->seqnum;
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
@@ -250,7 +250,7 @@ fdb_doc *doc;
 fdb_status status;
 ...
 
-status = fdb_doc_create(&doc, "foo", 4, NULL, 0, NULL, 0);
+status = fdb_doc_create(&doc, "foo", 3, NULL, 0, NULL, 0);
 status = fdb_get_metaonly(db, doc);
 ...
 ```
@@ -291,7 +291,7 @@ fdb_status status;
 uint64_t offset;
 ...
 
-status = fdb_doc_create(&doc1, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc1, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc1);
 offset = doc1->offset;
 ...
@@ -312,7 +312,7 @@ fdb_doc *doc;
 fdb_status status;
 ...
 
-status = fdb_doc_create(&doc, "foo", 4, NULL, 0, NULL, 0);
+status = fdb_doc_create(&doc, "foo", 3, NULL, 0, NULL, 0);
 status = fdb_del(db, doc);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
@@ -373,7 +373,7 @@ fdb_handle *db;
 fdb_status status;
 ...
 
-status = fdb_set_kv(db, "foo", 4, "bar", 4);
+status = fdb_set_kv(db, "foo", 3, "bar", 3);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 ```
@@ -386,7 +386,7 @@ void *value;
 size_t value_len;
 ...
 
-status = fdb_get_kv(db, "foo", 4, &value, &value_len);
+status = fdb_get_kv(db, "foo", 3, &value, &value_len);
 ...
 
 free(value);
@@ -399,7 +399,7 @@ fdb_handle *db;
 fdb_status status;
 ...
 
-status = fdb_del_kv(db, "foo", 4);
+status = fdb_del_kv(db, "foo", 3);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 ```
@@ -413,12 +413,12 @@ void *value;
 size_t value_len;
 ...
 
-status = fdb_doc_create(&doc1, "foo", 4, "00", 3, "bar", 4);
+status = fdb_doc_create(&doc1, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc1);
 status = fdb_commit(db, FDB_COMMIT_NORMAL);
 ...
 
-status = fdb_get_kv(db, "foo", 4, &value, &value_len);
+status = fdb_get_kv(db, "foo", 3, &value, &value_len);
 ...
 ```
 
@@ -450,7 +450,7 @@ You can assign a specific range to the iterator, by passing **start** and **end*
 ```C
 ...
 status = fdb_iterator_init(db, &itr_key,
-                           "aaa", 4, "zzz", 4,
+                           "aaa", 3, "zzz", 3,
                            FDB_ITR_NONE);
 ...
 ```
@@ -461,7 +461,7 @@ The last parameter to `fdb_iterator_init` is a set of option flags. The availabl
 `fdb_iterator_sequence_init` follows the same semantics. The example below shows how to create an iterator for the range of sequence number from 10 to 20:
 ```C
 ...
-status = fdb_iterator_sequence_init(db, &itr_key,
+status = fdb_iterator_sequence_init(db, &itr_seq,
                                     10, 20, FDB_ITR_NONE);
 ...
 ```
@@ -511,11 +511,11 @@ fdb_status status;
 fdb_doc doc;
 ...
 
-status = fdb_iterator_seek(itr_key, "car", 4);
-status = fdb_iterator_next(itr_seq, &doc)
+status = fdb_iterator_seek(itr_key, "car", 3);
+status = fdb_iterator_next(itr_key, &doc)
 ...
 ```
-Afterwards, the next call to `fdb_iterator_next` will return the document of the key that you seeked to.
+Afterwards, the next call to `fdb_iterator_next` will return the document of the key that you sought to.
 
 If the given key does not exist, `fdb_iterator_seek` moves to the smallest key greater than the given key.
 
