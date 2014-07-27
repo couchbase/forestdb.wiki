@@ -760,7 +760,7 @@ size_t value_len;
 
 config = fdb_get_default_config();
 config.cmp_fixed = _cmp_double;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open_cmp_fixed(&db, "/tmp/db_filename", &config);
 ...
 
 status = fdb_doc_create(&doc,
@@ -794,7 +794,7 @@ fdb_config config;
 
 config = fdb_get_default_config();
 config.cmp_variable = _cmp_substring;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open_cmp_variable(&db, "/tmp/db_filename", &config);
 ...
 ```
 
