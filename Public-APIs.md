@@ -24,7 +24,30 @@ assert(status == FDB_RESULT_SUCCESS);
 
 ```
 
-Almost all ForestDB API calls return their results as `fdb_status` type. The return value will be `FDB_RESULT_SUCCESS` if the call succeeded. Otherwise, the value has an error number defined in [fdb_errors.h][fdb_errors]
+Almost all ForestDB API calls return their results as `fdb_status` type. The return value will be `FDB_RESULT_SUCCESS` if the call succeeded. Otherwise, the value has an error number defined in [fdb_errors.h][fdb_errors].
+
+ForestDB provides several configuration options via a variable defined as the `fdb_config` type. You can get the default configuration by calling `fdb_get_default_config` API, and the details are described in [fdb_types.h][fdb_types]. 
+
+### Adjusting Block Cache Size 
+
+ForestDB’s block cache is an alternative to the OS page cache, whose default size is 128 MB. You can change the size in bytes, or disable the cache by setting the size to zero:
+```C
+...
+fdb_config config;
+
+config = fdb_get_default_config();
+config.buffercache_size = 1073741824; // 1 GB
+...
+```
+```C
+...
+fdb_config config;
+
+config = fdb_get_default_config();
+config.buffercache_size = 0; // disable
+...
+```
+The block cache is globally shared across all active DB instances, thus `buffercache_size` will be ignored if the block cache is already initialized by the previously called `fdb_open` API.
 
 
 Closing A Database
@@ -692,6 +715,8 @@ status = fdb_compact(db, NULL);
 ...
 ```
 
+### Switching Compaction mode
+
 DB instances created under auto-compaction mode cannot be opened under manual-compaction mode, and vice versa. To open a DB instance based on different compaction mode, it has to switch its compaction mode using `fdb_switch_compaction_mode` API:
 ```C
 fdb_handle *db;
@@ -711,6 +736,9 @@ config.compaction_mode = FDB_COMPACTION_MANUAL;
 status = fdb_open(&db, "/tmp/db_filename", &config);
 ...
 ```
+
+### Changing Compaction Threshold
+
 `fdb_switch_compaction_mode` also can be used for changing the compaction threshold for the given DB instance whose compaction mode is currently auto-compaction. The following example changes the compaction threshold of the DB instance from 30% to 50%:
 ```C
 fdb_handle *db;
@@ -727,6 +755,10 @@ status = fdb_open(&db, "/tmp/db_filename", &config);
 status = fdb_switch_compaction_mode(db, FDB_COMPACTION_AUTO, 50);
 ...
 ```
+
+The compaction threshold is calculated as `stale_data_size / total_file_size`. For example, when the compaction threshold and the live data size is 30% and 70 MB, respectively, compaction is triggered when the DB file size gets larger than 100 MB, because the stale data size exceeds 30 MB (i.e., 100 MB - 70 MB). 
+
+Note that compaction will not be executed if you set the compaction threshold to zero or 100%. 
 
 
 Using A Custom Comparison Function
@@ -800,4 +832,5 @@ status = fdb_open_cmp_variable(&db, "/tmp/db_filename", &config);
 
 
 [fdb_errors]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_errors.h
+[fdb_types]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_types.h
 [snappy]:https://code.google.com/p/snappy/
