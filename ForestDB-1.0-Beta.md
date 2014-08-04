@@ -14,6 +14,6 @@ The ForestDB's main features are summarized as follows:
 * Manual or auto compaction can be configured per ForestDB database file.
 * Transactional support with read_committed or read_uncommitted isolation level.
 
-For more details, please visit the [ForestDB wiki](https://github.com/couchbaselabs/forestdb/wiki) page.
+For more details, please visit the [ForestDB wiki](https://github.com/couchbaselabs/forestdb/wiki) page. The Beta code branch can be checked out in https://github.com/couchbaselabs/forestdb/tree/1.0b
 
 ForestDB is the open source project under Apache 2.0 license. We always welcome any feedback and contributions from the community.
