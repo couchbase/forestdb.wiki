@@ -15,3 +15,5 @@ The ForestDB's main features are summarized as follows:
 * Transactional support with read_committed or read_uncommitted isolation level.
 
 For more details, please visit the [ForestDB wiki](https://github.com/couchbaselabs/forestdb/wiki) page.
+
+ForestDB is the open source project under Apache 2.0 license. We always welcome any feedback and contributions from the community.
