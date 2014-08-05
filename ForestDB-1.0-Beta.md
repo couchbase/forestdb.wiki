@@ -46,4 +46,4 @@ We also plan lots of other optimizations and new features. Please refer to our [
 
 ## Contributing
 
-ForestDB is the open source project under Apache 2.0 license. We always welcome any feedback and contributions from the community. The ForestDB source code is available in the [Github repository] (https://github.com/couchbaselabs/forestdb)
+ForestDB is the open source project under Apache 2.0 license. We always welcome any feedback and contributions from the community. Please read the [Couchbase Contribution Guideline](http://www.couchbase.com/wiki/display/couchbase/Contributing+Changes) for instructions. The ForestDB source code is available in the [Github repository] (https://github.com/couchbaselabs/forestdb)
