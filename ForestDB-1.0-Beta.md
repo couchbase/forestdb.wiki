@@ -8,6 +8,8 @@ From our [benchmark results](https://github.com/couchbaselabs/forestdb/wiki/Perf
 
 ## Main Features
 
+The ForestDB main features are summarized as follows:
+
 * Keys and values are treated as an arbitrary binary.
 * Applications can supply a custom compare function to support a customized key order.
 * A value can be retrieved by its sequence number or disk offset in addition to a key.
@@ -20,7 +22,7 @@ From our [benchmark results](https://github.com/couchbaselabs/forestdb/wiki/Perf
 * Transactional support with read_committed or read_uncommitted isolation level.
 * Configurable buffer cache that provides much better cache efficiency than the OS page cache.
 
-For more details, please visit the [ForestDB wiki](https://github.com/couchbaselabs/forestdb/wiki) page.
+For more details, please visit the [Overview](https://github.com/couchbaselabs/forestdb/wiki/Overview) page.
 
 ## Performance
 
@@ -32,8 +34,16 @@ Please visit our [performance page](https://github.com/couchbaselabs/forestdb/wi
 
 We have tested ForestDB on various server OS environments (Centos, Ubuntu, Mac OS x, Windows) and mobile OSs (iOS, Android).
 
-## Future Work
+## Upcoming Features
 
+From our benchmark results, we found that the compaction overhead is significant in ForestDB because all the valid pages should be copied from an old file to a new compacted file. To reduce this overhead, we plan to investigate the new compaction scheme that can avoid this copy overhead by implementing the dedicated volume manager.
+
+As another optimization, we will extend the ForestDB I/O module to leverage async IO library (e.g., libaio) for exploiting the parallel IO capabilities provided by SSD drives. This optimization would provide much better disk utilization in traversing secondary indexes when items satisfying a query predicate are located in multiple blocks.
+
+A single ForestDB file can only maintain a single key-value instance at this moment. In some use cases, applications need to create lots of key-value instances and read/write items from/to those instances. For this, we plan to support multiple key-value instances in a single ForestDB file, so that applications can avoid maintaining multiple files and unnecessary overhead (e.g., repetitive database open / close calls).
+
+We also plan lots of other optimizations and new features. Please refer to our [future work](https://github.com/couchbaselabs/forestdb/wiki/Future-Work) page.   
 
 ## Contributing
+
 ForestDB is the open source project under Apache 2.0 license. We always welcome any feedback and contributions from the community. The ForestDB source code is available in the [Github repository] (https://github.com/couchbaselabs/forestdb)
