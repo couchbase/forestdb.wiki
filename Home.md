@@ -31,4 +31,7 @@ This wiki provides a ForestDB overview, and describes the public APIs, implement
 ForestDB is currently released under the [Apache 2.0 license](https://github.com/couchbaselabs/forestdb/blob/master/LICENSE).
 
 ## Code Contribution
-We use the Gerrit code review system and Git for code review and repository management. If anyone wants to contribute the codes to the ForestDB project, please read the instructions in [Couchbase Code Contribution Guideline](http://www.couchbase.com/wiki/display/couchbase/Contributing+Changes) 
+We use the Gerrit code review system and Git for code review and repository management. If anyone wants to contribute the codes to the ForestDB project, please read the instructions in [Couchbase Code Contribution Guideline](http://www.couchbase.com/wiki/display/couchbase/Contributing+Changes)
+
+## Contact
+* [ForestDB User Group](https://groups.google.com/forum/#!forum/forestdb)
