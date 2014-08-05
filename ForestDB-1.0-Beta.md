@@ -40,7 +40,7 @@ From our benchmark results, we found that the compaction overhead is significant
 
 As another optimization, we will extend the ForestDB I/O module to leverage async IO library (e.g., libaio) for exploiting the parallel IO capabilities provided by SSD drives. This optimization would provide much better disk utilization in traversing secondary indexes when items satisfying a query predicate are located in multiple blocks.
 
-A single ForestDB file can only maintain a single key-value instance at this moment. In some use cases, applications need to create lots of key-value instances and read/write items from/to those instances. For this, we plan to support multiple key-value instances in a single ForestDB file, so that applications can avoid maintaining individual files and unnecessary overhead.
+A single ForestDB file can only maintain a single key-value instance at this moment. In some use cases, applications need to create lots of key-value instances and read/write items from/to those instances. For this, we plan to support multiple key-value instances in a single ForestDB file, so that applications can avoid maintaining a lot of individual files and unnecessary overhead.
 
 We also plan lots of other optimizations and new features. Please refer to our [future work](https://github.com/couchbaselabs/forestdb/wiki/Future-Work) page.   
 
