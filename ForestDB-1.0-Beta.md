@@ -1,6 +1,6 @@
 ## What is ForestDB?
 
-We are pleased to announce ForestDB 1.0 Beta availability. The ForestDB project was launched a year ago as part of developing the new storage engine for [Couchbase](http://www.couchbase.com/couchbase-server/overview) NoSQL database system.
+We are pleased to announce ForestDB 1.0 Beta availability. The ForestDB project was launched a year ago as part of developing the new storage engine for both [Couchbase](http://www.couchbase.com/couchbase-server/overview) NoSQL database system and [Couchbase Lite](http://www.couchbase.com/mobile), the native JSON database for mobile.
 
 ForestDB is a fast and space-efficient key-value storage engine that can be used as an embedded storage layer for applications running on high-end servers or mobile devices. Its main index structure is built from Hierarchical B+-Tree based Trie, or _HB+-Trie_, to address the main drawbacks of typical B+-Tree index structure that has been widely used in traditional database systems.
 
