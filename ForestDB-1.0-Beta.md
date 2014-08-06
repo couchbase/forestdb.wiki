@@ -4,7 +4,7 @@ We are pleased to announce ForestDB 1.0 Beta availability. The ForestDB project 
 
 ForestDB is a fast and space-efficient key-value storage engine that can be used as an embedded storage layer for applications running on high-end servers or mobile devices. Its main index structure is built from Hierarchical B+-Tree based Trie, or _HB+-Trie_, to address the main drawbacks of typical B+-Tree index structure that has been widely used in traditional database systems.
 
-From our [benchmark results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results), we found that ForestDB especially shows much better I/O performance on Solid-State Drives (SSDs).
+From our [benchmark results](https://github.com/couchbaselabs/forestdb/wiki/Performance-Results), we observed that ForestDB especially shows much better I/O performance on Solid-State Drives (SSDs) and flash memory.
 
 ## Main Features
 
