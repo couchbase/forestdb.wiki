@@ -33,5 +33,8 @@ ForestDB is currently released under the [Apache 2.0 license](https://github.com
 ## Code Contribution
 We use the Gerrit code review system and Git for code review and repository management. If anyone wants to contribute the codes to the ForestDB project, please read the instructions in [Couchbase Code Contribution Guideline](http://www.couchbase.com/wiki/display/couchbase/Contributing+Changes)
 
+## Issue Report
+We use Jira to track issues in ForestDB. Please visit [Couchbase Jira site](https://www.couchbase.com/issues/secure/Dashboard.jspa) to report any issues or bugs in ForestDB. When you create a Jira ticket, please select "Issues" -> "Create Issue" tab and then choose "Couchbase Server" as Project and "forestdb" as Component.
+
 ## Contact
 * [ForestDB User Group](https://groups.google.com/forum/#!forum/forestdb)
