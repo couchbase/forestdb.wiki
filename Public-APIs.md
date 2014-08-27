@@ -756,7 +756,7 @@ status = fdb_switch_compaction_mode(db, FDB_COMPACTION_AUTO, 50);
 ...
 ```
 
-The compaction threshold is calculated as `stale_data_size / total_file_size`. For example, when the compaction threshold and the live data size is 30% and 70 MB, respectively, compaction is triggered when the DB file size gets larger than 100 MB, because the stale data size exceeds 30 MB (i.e., 100 MB - 70 MB). 
+The compaction threshold is calculated as `stale_data_size / total_file_size`. For example, when the compaction threshold and live data size are 30% and 70 MB, respectively, compaction is triggered when the DB file size gets larger than 100 MB, since the stale data size (i.e., 100 MB - 70 MB = 30 MB) exceeds 30% of the file size. 
 
 Note that compaction will not be executed if you set the compaction threshold to zero or 100%. 
 
