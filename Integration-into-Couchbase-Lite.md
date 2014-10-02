@@ -26,6 +26,11 @@ In addition to these emitted key/value pairs, the index also contains a set of e
 
 We chose to write a C++ library, [CBForest][CBFOREST], as a glue layer between ForestDB and the Couchbase Lite implementation. This layer includes a lot of needed functionality such as revision-tree storage and map-reduce indexing, which will be shareable between the different implementations (Objective-C, Java, C#) of Couchbase Lite. It can also be used on its own by those who want a higher-level ForestDB API that's more idiomatically C++.
 
+## Try it out!
+
+Instructions for building a ForestDB-powered version of Couchbase Lite for iOS/Mac are available [on the Couchbase Lite wiki][INSTRUCTIONS]. (The Java and C# versions will be integrating ForestDB later.)
+
 [CBLITE]: http://www.couchbase.com/mobile#lite
 [COLLATION]: http://developer.couchbase.com/mobile/develop/guides/couchbase-lite/native-api/view/index.html#keys
 [CBFOREST]: https://github.com/couchbaselabs/cbforest-ios
+[INSTRUCTIONS]: https://github.com/couchbase/couchbase-lite-ios/wiki/ForestDB
