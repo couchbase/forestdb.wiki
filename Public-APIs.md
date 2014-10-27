@@ -535,15 +535,19 @@ fdb_doc doc;
 ...
 
 status = fdb_iterator_seek(itr_key, "car", 3);
-status = fdb_iterator_next(itr_key, &doc)
+status = fdb_iterator_next(itr_key, &doc);
 ...
 ```
 Afterwards, the next call to `fdb_iterator_next` will return the document of the key that you sought to.
 
 If the given key does not exist, `fdb_iterator_seek` moves to the smallest key greater than the given key.
 
-Note: At this time `fdb_iterator_seek` cannot seek backwards, only forwards.
-
+If you want to move an iterator backward, call `fdb_iterator_prev`:
+```C
+status = fdb_iterator_prev(itr_key, &doc);
+...
+```
+Iterator can move in both direction, and can seek in either direction.
 
 Getting Information of A DB Instance
 ------------------------------------
@@ -830,6 +834,21 @@ status = fdb_open_cmp_variable(&db, "/tmp/db_filename", &config);
 ...
 ```
 
+Destroying database file(s)
+--------------------------------
+If you wish to clean up all the files associated with a ForestDB instance, you can call the `fdb_destroy` api as follows..
+
+```C
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+status = fdb_destroy("/tmp/db_filename", &config);
+...
+```
+
+The above routine can be useful to clean up all ForestDB files including meta data files for an auto compaction setting. If the destroyed file is currently being compacted by the auto compaction daemon which is still running, then `fdb_destroy` will return `FDB_RESULT_IN_USE_BY_COMPACTOR`, and the operation would need to be retried after the file compaction completes. In case of manual compaction a best-effort is done to wipe out all known files associated with the ForestDB path provided.
 
 [fdb_errors]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_errors.h
 [fdb_types]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_types.h
