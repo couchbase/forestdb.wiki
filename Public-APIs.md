@@ -652,7 +652,7 @@ status = fdb_abort_transaction(db);
 
 Multi-Threaded Accesses
 -----------------------
-Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a DB file for each thread. The `fdb_handle` structure is not thread-safe, and ForestDB does not guerantee thread-safety if multiple threads share one DB handle. The following example shows how to concurrently access to a DB instance:
+Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a DB file for each thread. The `fdb_handle` structure is not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share one DB handle. The following example shows how to concurrently access to a DB instance:
 
  * Thread 1
 
