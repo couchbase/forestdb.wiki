@@ -4,29 +4,68 @@ The examples of ForestDB APIs described in this page are in the C language. The 
 
 \* The current implementation limits the length of keys to 3840 bytes, but this will be relaxed in the future.
 
+\* You can find the old APIs used in the 1.0 beta at the [[Public APIs (1.0 Beta)]] page.
 
 Creating & Opening A Database
 -----------------------------
-Each ForestDB instance has a unique name, that is used as a prefix of path-names for corresponding DB files. The following example shows how to create and open a DB instance. Note that the default configuration creates a new DB file if it does not exist.
+Each DB file instance has a unique name, that is used as a prefix of path-names for corresponding DB files. A DB file instance contains more than one KV store, which is an actual database instance where documents are actually stored.
+
+The following example shows how to create and open a DB file instance and open the default KV store from the DB file handle. Note that the default configuration creates a new DB file if it does not exist.
 
 ```C
 #include <assert.h>
 #include "libforestdb/forestdb.h"
 
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_status status;
 fdb_config config;
+fdb_kvs_config kvs_config;
 
 config = fdb_get_default_config();
-status = fdb_open(&db, "/tmp/db_filename", &config);
+kvs_config = fdb_get_default_kvs_config();
+
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
+assert(status == FDB_RESULT_SUCCESS);
+
+status = fdb_kvs_open(dbfile, &db, NULL, &kvs_config);
 assert(status == FDB_RESULT_SUCCESS);
 ...
 
 ```
 
+The default KV store is opened using `NULL` KV store name. Note that there is an alternative API `fdb_kvs_open_default` for opening the default KV store, so that you can use it as follows:
+
+```C
+...
+status = fdb_kvs_open_default(dbfile, &db, &kvs_config);
+assert(status == FDB_RESULT_SUCCESS);
+...
+```
+
+
 Almost all ForestDB API calls return their results as `fdb_status` type. The return value will be `FDB_RESULT_SUCCESS` if the call succeeded. Otherwise, the value has an error number defined in [fdb_errors.h][fdb_errors].
 
-ForestDB provides several configuration options via a variable defined as the `fdb_config` type. You can get the default configuration by calling `fdb_get_default_config` API, and the details are described in [fdb_types.h][fdb_types]. 
+ForestDB provides several configuration options via two types: `fdb_config` and `fdb_kvs_config`, for DB file and KV store, respectively. You can get the default configuration by calling `fdb_get_default_config` and `fdb_get_default_kvs_config` APIs, where the details are described in [fdb_types.h][fdb_types]. 
+
+
+### Creating & Opening A KV Store In A DB File
+
+ForestDB supports multiple KV stores in a DB file. The default KV store is automatically created with the DB file, and you can create additional KV stores using the `fdb_kvs_open` API. The example below shows how to create a new KV store in the given DB file handle:
+
+```C
+fdb_file_handle *dbfile;
+fdb_handle *db;
+fdb_status status;
+fdb_kvs_config kvs_config;
+
+...
+kvs_config = fdb_get_default_kvs_config();
+status = fdb_kvs_open(dbfile, &db, "KV store name", &kvs_config);
+assert(status == FDB_RESULT_SUCCESS);
+...
+```
+
 
 ### Adjusting Block Cache Size 
 
@@ -52,18 +91,37 @@ The block cache is globally shared across all active DB instances, thus `bufferc
 
 Closing A Database
 ------------------
-If you want to close a DB handle, call `fdb_close` as follows:
+If you want to close a KV store handle, call `fdb_kvs_close` as follows:
 
 ```C
 fdb_handle *db;
 fdb_status status;
 ...
 
-status = fdb_close(db);
+status = fdb_kvs_close(db);
 assert(status == FDB_RESULT_SUCCESS);
 ```
 
-Note that global resources such as the block cache and file management data still reside in memory for fast restart, even after closing the DB handle. If you want to completely terminate the ForestDB library, call `fdb_shutdown` as follows:
+`fdb_close` API is used for closing a DB file handle. All opened KV store handles that belong to the DB file handle are closed together with the `fdb_close` API call:
+
+```C
+fdb_file_handle *dbfile;
+fdb_handle *default, *db1, *db2;
+fdb_kvs_config kvs_config;
+fdb_status status;
+...
+
+status = fdb_kvs_open_default(dbfile, &default, &kvs_config);
+status = fdb_kvs_open(dbfile, &db1, "First DB", &kvs_config);
+status = fdb_kvs_open(dbfile, &db2, "Second DB", &kvs_config);
+...
+
+// This call also closes default, db1, and db2 handles.
+status = fdb_close(dbfile);
+assert(status == FDB_RESULT_SUCCESS);
+```
+
+Note that global resources such as the block cache and file management data still reside in memory for fast restart, even after closing the DB file handle. If you want to completely terminate the ForestDB library, call `fdb_shutdown` as follows:
 
 ```C
 fdb_status status;
@@ -134,6 +192,7 @@ Inserting A Document Into A Database
 ------------------------------------
 The following example shows how to insert a document into a DB instance by calling `fdb_set`:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc;
 fdb_status status;
@@ -141,7 +200,7 @@ fdb_status status;
 
 status = fdb_doc_create(&doc, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
 ...
 ```
@@ -150,11 +209,12 @@ If a document with the same key already exists, ForestDB overwrites it with the 
 
 After a successful `fdb_set` the `fdb_doc` can be freed if desired, since its contents have now been copied into the database.
 
-After making one or more changes to the database, you must invoke `fdb_commit` to commit the updates to disk. Without this, the document would be lost after closing the database handle or upon a system failure. `fdb_commit` writes any pending in-memory data, updates the tree structures, adds a new header at the end of the file, and calls `fsync` to flush all dirty data into the disk.
+After making one or more changes to the database, you must invoke `fdb_commit` to commit the updates to disk. Without this, the document would be lost after closing the database handle or upon a system failure. `fdb_commit` writes any pending in-memory data, updates the tree structures, adds a new header at the end of the file, and calls `fsync` to flush all dirty data into the corresponding DB file.
 
 ### Asynchronous Write
 If you want to write data to disk asynchronously, ForestDB supports an option for asynchronous commit mode in `fdb_config`. The following example shows how to write a document and commit the update asynchronously. Note that `fdb_commit` should be called even though the DB instance is opened with asynchronous option.
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc;
 fdb_status status;
@@ -162,12 +222,12 @@ fdb_config config;
 
 config = fdb_get_default_config();
 config.durability_opt = FDB_DRB_ASYNC;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 
 status = fdb_doc_create(&doc, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
 ...
 ```
@@ -175,6 +235,7 @@ status = fdb_doc_free(doc);
 ### Writing A Batch of Documents
 To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc1, *doc2, *doc3;
 fdb_status status;
@@ -183,37 +244,39 @@ fdb_status status;
 status = fdb_set(db, doc1);
 status = fdb_set(db, doc2);
 status = fdb_set(db, doc3);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 ...
 ```
 
 ### Bulk Insert
 If you want to add large numbers of documents at once, the `wal_flush_before_commit` option in `fdb_config` is useful. This option periodically flushes WAL entries into the on-disk tree before `fdb_commit` API is called, in order to restrict the overall memory consumption by WAL indexes. `fdb_commit` only has to be invoked once at the end of the bulk load.
+
+Note that `wal_flush_before_commit` option is enabled by default.
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 
 config = fdb_get_default_config();
 config.wal_flush_before_commit = true;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 
 ... (do bulk write) ...
 
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 ...
 ```
 
 ### Document Compression
 Documents can be stored as a compressed form when they are written in the disk. ForestDB provides a compression option in `fdb_config`, that compresses and decompresses the body of documents using the [Snappy][snappy] library. Snappy does not provide optimal compression, but it's very fast. You can enable the option as follows:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 
 config = fdb_get_default_config();
 config.compress_document_body = true;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 ```
 
@@ -241,6 +304,7 @@ A document can also be retrieved by its sequence number, which is a value assign
 
 To get a document by its sequence number, create an empty document, assign a sequence number to it, and call `fdb_get_byseq`:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc1, *doc2;
 fdb_status status;
@@ -250,7 +314,7 @@ fdb_seqnum_t seqnum;
 status = fdb_doc_create(&doc1, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc1);
 seqnum = doc1->seqnum;
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc1);
 ...
 
@@ -330,6 +394,7 @@ Deleting A Document From A Database
 -----------------------------------
 Deleting a document is similar to updating it. The following example shows how to delete a document:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc;
 fdb_status status;
@@ -337,7 +402,7 @@ fdb_status status;
 
 status = fdb_doc_create(&doc, "foo", 3, NULL, 0, NULL, 0);
 status = fdb_del(db, doc);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 status = fdb_doc_free(doc);
 ...
 ```
@@ -347,13 +412,13 @@ Note that documents deleted using `fdb_del` are not physically removed at that t
 
 You can change the purging interval defined in `fdb_config` as follows:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 
 config = fdb_get_default_config();
 config.purging_interval = 3600;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 ```
 The unit of the purging interval is in seconds. If set to zero (which is the default), deleted documents are immediately purged at the next compaction.
@@ -364,24 +429,24 @@ WAL Flush Threshold
 -------------------
 Document updates in ForestDB are first added to the write-ahead log (WAL), and later reflected into the HB+trie. WAL entries are automatically flushed when `fdb_commit` is called, or when the total number of documents in the WAL exceeds a configured threshold in `fdb_config`. The default value is 4,096 documents, and you can change the threshold as follows:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 
 config = fdb_get_default_config();
 config.wal_threshold = 65536;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 ```
 
 ### Manually Flushing WAL Entries
 If you want to manually flush WAL entries before the threshold is reached, call `fdb_commit` with the `FDB_COMMIT_MANUAL_WAL_FLUSH` option, as follows:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 ...
 
-status = fdb_commit(db, FDB_COMMIT_MANUAL_WAL_FLUSH);
+status = fdb_commit(dbfile, FDB_COMMIT_MANUAL_WAL_FLUSH);
 ...
 ```
 
@@ -392,12 +457,13 @@ ForestDB provides simplified key-value operations, for those who do not want to 
 
 To insert a key-value pair, call `fdb_set_kv`:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_status status;
 ...
 
 status = fdb_set_kv(db, "foo", 3, "bar", 3);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 ...
 ```
 
@@ -418,17 +484,19 @@ You should free the value returned from `fdb_get_kv` API by calling `free`.
 
 Key-value pairs can be deleted using `fdb_del_kv` API:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_status status;
 ...
 
 status = fdb_del_kv(db, "foo", 3);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 ...
 ```
 
 Since these key-value pairs are internally converted to and stored as documents, the simplified functions are compatible with the original APIs such as `fdb_set` and `fdb_get`. The following example gets the body of a document inserted using `fdb_set`, by calling `fdb_get_kv`.
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc;
 fdb_status status;
@@ -438,7 +506,7 @@ size_t value_len;
 
 status = fdb_doc_create(&doc1, "foo", 3, "00", 2, "bar", 3);
 status = fdb_set(db, doc1);
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
 ...
 
 status = fdb_get_kv(db, "foo", 3, &value, &value_len);
@@ -549,26 +617,53 @@ status = fdb_iterator_prev(itr_key, &doc);
 ```
 Iterator can move in both direction, and can seek in either direction.
 
-Getting Information of A DB Instance
+Getting Information of A DB File
 ------------------------------------
-You can get some information about a DB instance using `fdb_get_dbinfo`:
+You can get some information about a DB file using `fdb_get_dbinfo`:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_info info;
 fdb_status status;
 ...
 
-status = fdb_get_dbinfo(db, &info);
+status = fdb_get_dbinfo(dbfile, &info);
 ```
 
 The return type is a `fdb_info` struct that contains the following information:
 
  - `filename`: The filename of the DB instance.
  - `new_filename`: The name of the new file, if the DB instance is being compacted.
- - `last_seqnum`: The last sequence number of the DB instance.
  - `doc_count`: The approximate total number of documents stored in the DB instance.
  - `space_used`: The approximate space occupied by live data in the DB instance.
  - `file_size`: The total size of the DB file.
+
+### Getting Information of A KV Store Instance
+
+A similar API `fdb_get_kvs_info` exists for KV store instances. The example below shows how to get information about a KV store:
+```C
+fdb_handle *db;
+fdb_kvs_info kvs_info;
+fdb_status status;
+...
+
+status = fdb_get_kvs_info(db, &kvs_info);
+```
+
+The attributes of the return type `fdb_kvs_info` are as follows:
+
+ - `name`: The name of the KV store.
+ - `last_seqnum`: The last sequence number of the KV store.
+
+Note that there is a separate API that returns the last sequence number only:
+
+```C
+fdb_handle *db;
+fdb_seqnum_t seqnum;
+fdb_status status;
+...
+
+status = fdb_get_seqnum(db, &seqnum);
+```
 
 
 Creating A Snapshot
@@ -577,59 +672,60 @@ ForestDB can create a snapshot of a specific DB instance, using a sequence numbe
 
 The following example shows how to create a snapshot:
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db, *snapshot,
 fdb_status status;
-fdb_info info;
 fdb_seqnum_t seqnum;
 ...
 
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
-status = fdb_get_dbinfo(db, &info);
-seqnum = info.last_seqnum;
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
+status = fdb_get_seqnum(db, &seqnum);
 status = fdb_snapshot_open(db, &snapshot, seqnum);
 ...
 
-status = fdb_close(snapshot);
+status = fdb_kvs_close(snapshot);
 ```
-A snapshot is treated as a read-only DB handle, thus it must be closed with `fdb_close` when it is not needed anymore.
+A snapshot is treated as a read-only KV store handle, thus it must be closed with `fdb_kvs_close` when it is not needed anymore.
 
 
 Rollback
 --------
-You can rollback a DB instance to a specific point represented by a sequence number that corresponds to a commit. `fdb_rollback` reverts a DB instance as follows:
+You can rollback a KV store to a specific point represented by a sequence number that corresponds to a commit. `fdb_rollback` reverts a KV store as follows:
 ```C
-fdb_handle *db,
+fdb_file_handle *dbfile,
 fdb_status status;
-fdb_info info;
 fdb_seqnum_t seqnum;
 ...
 
-status = fdb_commit(db, FDB_COMMIT_NORMAL);
-status = fdb_get_dbinfo(db, &info);
-seqnum = info.last_seqnum;
+status = fdb_commit(dbfile, FDB_COMMIT_NORMAL);
+status = fdb_get_seqnum(db, &seqnum);
 ...
 
 status = fdb_rollback(&db, seqnum);
 ...
 ```
-Note that all other mutations of the DB instance are blocked while the rollback operation is being performed.
+Note that all other mutations of the DB file are blocked while the rollback operation is being performed.
 
 
 Using Transactions
 ------------------
-ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Here's a simple example that atomically updates `doc1` and `doc2`:
+ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Atomic updates across multiple KV stores in a DB file are possible. Here's a simple example that atomically updates `doc1` and `doc2` to KV stores `db1` and `db2`, respectively:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
+fdb_handle *db1, *db2;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 ...
 
-status = fdb_begin_transaction(db, FDB_ISOLATION_READ_COMMITTED);
-status = fdb_set(db, doc1);
-status = fdb_set(db, doc2);
-status = fdb_end_transaction(db, FDB_COMMIT_NORMAL);
+status = fdb_begin_transaction(dbfile, FDB_ISOLATION_READ_COMMITTED);
+status = fdb_set(db1, doc1);
+status = fdb_set(db2, doc2);
+status = fdb_end_transaction(dbfile, FDB_COMMIT_NORMAL);
 ...
 ```
+
+
+
 There are two [isolation levels](https://en.wikipedia.org/wiki/Isolation_level) supported by the current version of ForestDB:
 
 - `FDB_ISOLATION_READ_COMMITTED`: **[Read committed](https://en.wikipedia.org/wiki/Isolation_level#Read_committed)** isolation level. Dirty updates (i.e., uncommitted updates) by other transactions are not visible, although updates committed by other transactions _will_ be visible.
@@ -637,15 +733,16 @@ There are two [isolation levels](https://en.wikipedia.org/wiki/Isolation_level) 
 
 If you want to revert all dirty updates after `fdb_begin_transaction`, invoke `fdb_abort_transaction` instead of `fdb_end_transaction`:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
+fdb_handle *db1, *db2;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 ...
 
-status = fdb_begin_transaction(db, FDB_ISOLATION_READ_COMMITTED);
-status = fdb_set(db, doc1);
-status = fdb_set(db, doc2);
-status = fdb_abort_transaction(db);
+status = fdb_begin_transaction(dbfile, FDB_ISOLATION_READ_COMMITTED);
+status = fdb_set(db1, doc1);
+status = fdb_set(db2, doc2);
+status = fdb_abort_transaction(dbfile);
 ...
 ```
 
@@ -657,32 +754,40 @@ Since ForestDB is based on an MVCC model, concurrent read and update operations 
  * Thread 1
 
 ```C
+fdb_file_handle *dbfile_thread1;
 fdb_handle *db_thread1;
 fdb_status status;
 fdb_config config;
+fdb_kvs_config kvs_config;
 ...
 
-status = fdb_open(&db_thread1, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile_thread1, "/tmp/db_filename", &config);
+status = fdb_kvs_open_default(dbfile_thread1, &db_thread1, &kvs_config);
 ...
 
-status = fdb_close(db_thread1);
+status = fdb_kvs_close(db_thread1);
+status = fdb_close(dbfile_thread1);
 
 ```
 
  * Thread 2
 
 ```C
+fdb_file_handle *dbfile_thread2;
 fdb_handle *db_thread2;
 fdb_status status;
 fdb_config config;
+fdb_kvs_config kvs_config;
 ...
 
 status = fdb_open(&db_thread2, "/tmp/db_filename", &config);
+status = fdb_kvs_open_default(dbfile_thread2, &db_thread2, &kvs_config);
 ...
 
-status = fdb_close(db_thread2);
+status = fdb_kvs_close(db_thread2);
+status = fdb_close(dbfile_thread2);
 ```
-The threads access the same DB instance `/tmp/db_filename` using their own DB handles (`db_thread1` and `db_thread2`), and they do not need to grab a lock on the shared DB instance when they invoke ForestDB operations.
+The threads access the same DB instance `/tmp/db_filename` using their own DB file handles (`dbfile_thread1` and `dbfile_thread2`), and they do not need to grab a lock on the shared DB instance when they invoke ForestDB operations.
 
 Note: Multiple handles on the same database file share the same underlying file caches, so the memory overhead per extra handle is low.
 
@@ -690,32 +795,32 @@ Compaction
 ----------
 As ForestDB uses append-only style disk logging, the overall space occupied by a DB instance grows with more mutations. This fragmented DB instance should be compacted to reclaim the space used by stale data. You can manually compact a DB instance by calling `fdb_compact`:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 ...
 
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 
-status = fdb_compact(db, "/tmp/db_filename2");
+status = fdb_compact(dbfile, "/tmp/db_filename2");
 ...
 ```
 After compaction, the previous file `/tmp/db_filename` is removed and new file `/tmp/db_filename2` is created. All DB handles referring to the DB instance automatically change their information to point to the new file, thus it is not necessary to close the existing DB handles and open the new file.
 
 Note that you do not need to manually compact the DB instance in auto-compaction mode, but manual compaction is possible by calling `fdb_compact` with a `NULL` filename as follows:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 ...
 
 config = fdb_get_default_config();
 config.compaction_mode = FDB_COMPACTION_AUTO;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 
-status = fdb_compact(db, NULL);
+status = fdb_compact(dbfile, NULL);
 ...
 ```
 
@@ -723,21 +828,21 @@ status = fdb_compact(db, NULL);
 
 DB instances created under auto-compaction mode cannot be opened under manual-compaction mode, and vice versa. To open a DB instance based on different compaction mode, it has to switch its compaction mode using `fdb_switch_compaction_mode` API:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 ...
 
 config = fdb_get_default_config();
 config.compaction_mode = FDB_COMPACTION_AUTO;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 
-status = fdb_switch_compaction_mode(db, FDB_COMPACTION_MANUAL, 0);
-status = fdb_close(db);
+status = fdb_switch_compaction_mode(dbfile, FDB_COMPACTION_MANUAL, 0);
+status = fdb_close(dbfile);
 
 config.compaction_mode = FDB_COMPACTION_MANUAL;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 ```
 
@@ -745,7 +850,7 @@ status = fdb_open(&db, "/tmp/db_filename", &config);
 
 `fdb_switch_compaction_mode` also can be used for changing the compaction threshold for the given DB instance whose compaction mode is currently auto-compaction. The following example changes the compaction threshold of the DB instance from 30% to 50%:
 ```C
-fdb_handle *db;
+fdb_file_handle *dbfile;
 fdb_status status;
 fdb_config config;
 ...
@@ -753,10 +858,10 @@ fdb_config config;
 config = fdb_get_default_config();
 config.compaction_mode = FDB_COMPACTION_AUTO;
 config.compaction_threshold = 30;
-status = fdb_open(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
 ...
 
-status = fdb_switch_compaction_mode(db, FDB_COMPACTION_AUTO, 50);
+status = fdb_switch_compaction_mode(dbfile, FDB_COMPACTION_AUTO, 50);
 ...
 ```
 
@@ -767,13 +872,14 @@ Note that compaction will not be executed if you set the compaction threshold to
 
 Using A Custom Comparison Function
 --------------------------------
-ForestDB supports pluggable custom comparison function for both fixed-size primitive type keys and variable-length keys. A custom comparison functions is given pointers to two keys, `key1` and `key2` for example, and must return zero if the keys are equal, a negative value if `key1 < key2`, or a positive value if `key1 > key2`.
+ForestDB supports pluggable custom comparison function. A custom comparison functions is given pointers to two keys, `key1` and `key2` for example, and must return zero if the keys are equal, a negative value if `key1 < key2`, or a positive value if `key1 > key2`.
 
 The following code represents an example that uses a custom comparison function for floating-point numbers represented as the `double` primitive type:
 
 * Custom comparison function for `double` type:
 ```C
-int _cmp_double(void *key1_ptr, void *key2_ptr)
+int _cmp_double(void *key1_ptr, size_t keylen1,
+                void *key2_ptr, size_t keylen2)
 {
     double key1, key2;
     key1 = *(double *)key1_ptr;
@@ -785,18 +891,23 @@ int _cmp_double(void *key1_ptr, void *key2_ptr)
 }
 ```
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_doc *doc;
 fdb_status status;
 fdb_config config;
+fdb_kvs_config kvs_config;
 double key;
 void *value;
 size_t value_len;
 ...
 
 config = fdb_get_default_config();
-config.cmp_fixed = _cmp_double;
-status = fdb_open_cmp_fixed(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
+
+kvs_config = fdb_get_default_kvs_config();
+kvs_config.custom_cmp = _cmp_double;
+status = fdb_kvs_open_default(dbfile, &db, &kvs_config);
 ...
 
 status = fdb_doc_create(&doc,
@@ -809,7 +920,7 @@ status = fdb_doc_free(doc);
 
 Note: This example is not endian-safe, so a database created on a little-endian CPU would not be readable on a big-endian CPU! Any real usage of custom key types should be careful to represent keys with a consistent byte ordering.
 
-The next example shows how to define and use a custom comparison function for variable-length keys:
+The next example shows another code that uses a custom comparison function for non-primitive type keys:
 
 * Custom comparison function that compares only last four bytes in each key:
 ```C
@@ -823,16 +934,50 @@ int _cmp_substring(void *key1, size_t keylen1,
 }
 ```
 ```C
+fdb_file_handle *dbfile;
 fdb_handle *db;
 fdb_status status;
 fdb_config config;
+fdb_kvs_config kvs_config
 ...
 
 config = fdb_get_default_config();
-config.cmp_variable = _cmp_substring;
-status = fdb_open_cmp_variable(&db, "/tmp/db_filename", &config);
+status = fdb_open(&dbfile, "/tmp/db_filename", &config);
+
+kvs_config = fdb_get_default_kvs_config();
+kvs_config.custom_cmp = _cmp_substring;
+status = fdb_kvs_open_default(dbfile, &db, &kvs_config);
 ...
 ```
+
+If you open a DB file that contains at least one KV store that is based on custom key order, all custom comparison functions should be passed with corresponding names, through `fdb_open_custom_cmp` API. Suppose that there are four KV stores: default, `KV1`, `KV2`, and `KV3`, where the default and `KV3` use custom comparison functions `_cmp_double` and `_cmp_substring`, respectively, the following example represents how to pass the custom comparison functions when the DB file is opened:
+
+```C
+fdb_file_handle *dbfile;
+fdb_handle *default, *kv1, *kv2, *kv3;
+fdb_status status;
+fdb_config config;
+fdb_kvs_config kvs_config
+
+char *kvs_names[] = {NULL, (char*)"KV3"};
+fdb_custom_cmp_variable functions[] = {_cmp_double,
+                                       _cmp_substring};
+...
+
+config = fdb_get_default_config();
+status = fdb_open_custom_cmp(&dbfile, "/tmp/db_filename", &config,
+                             2, kvs_names, functions);
+
+kvs_config = fdb_get_default_kvs_config();
+status = fdb_kvs_open_default(dbfile, &default, &kvs_config);
+status = fdb_kvs_open(dbfile, &kv1, &kvs_config);
+status = fdb_kvs_open(dbfile, &kv2, &kvs_config);
+status = fdb_kvs_open(dbfile, &kv3, &kvs_config);
+...
+```
+
+Note that KV stores based on the default (i.e., lexicographical) key order do not need to be included in the `kvs_names` and `functions` parameters. Once the DB file is opened, the passed custom comparison functions are automatically assigned to corresponding KV store handles, so that you do not need to assign the `custom_cmp` attribute in the `fdb_kvs_config` type.
+
 
 Destroying database file(s)
 --------------------------------
