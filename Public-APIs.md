@@ -48,7 +48,7 @@ Almost all ForestDB API calls return their results as `fdb_status` type. The ret
 
 ForestDB provides several configuration options via two types: `fdb_config` and `fdb_kvs_config`, for DB file and KV store, respectively. You can get the default configuration by calling `fdb_get_default_config` and `fdb_get_default_kvs_config` APIs, where the details are described in [fdb_types.h][fdb_types]. 
 
-Note that an ForestDB file handle (fdb_file_handle) and KV store handle (fdb_handle) cannot be shared by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
+Note that an ForestDB file handle (fdb_file_handle) and KV store handle (fdb_handle) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
 
 ### Creating & Opening A KV Store In A DB File
 
