@@ -28,7 +28,7 @@ Almost all ForestDB API calls return their results as `fdb_status` type. The ret
 
 ForestDB provides several configuration options via a variable defined as the `fdb_config` type. You can get the default configuration by calling `fdb_get_default_config` API, and the details are described in [fdb_types.h][fdb_types]. 
 
-Note that an ForestDB handle (fdb_handle) cannot be shared by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
+Note that an ForestDB handle (fdb_handle) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
 
 ### Adjusting Block Cache Size 
 
