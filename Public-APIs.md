@@ -191,7 +191,7 @@ assert(status == FDB_RESULT_SUCCESS);
 
 Inserting A Document Into A Database
 ------------------------------------
-The following example shows how to insert a document into a DB instance by calling `fdb_set`:
+The following example shows how to insert a document into a KV store by calling `fdb_set`:
 ```C
 fdb_file_handle *dbfile;
 fdb_handle *db;
