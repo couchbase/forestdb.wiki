@@ -10,7 +10,7 @@ Creating & Opening A Database
 -----------------------------
 Each DB file instance has a unique name, that is used as a prefix of path-names for corresponding DB files. A DB file instance contains more than one KV store, which is an actual database instance where documents are actually stored.
 
-The following example shows how to create and open a DB file instance and open the default KV store from the DB file handle. Note that the default configuration creates a new DB file if it does not exist.
+The following example shows how to create and open an DB file instance and open the default KV store from the DB file handle. Note that the default configuration creates a new DB file if it does not exist.
 
 ```C
 #include <assert.h>
@@ -48,6 +48,7 @@ Almost all ForestDB API calls return their results as `fdb_status` type. The ret
 
 ForestDB provides several configuration options via two types: `fdb_config` and `fdb_kvs_config`, for DB file and KV store, respectively. You can get the default configuration by calling `fdb_get_default_config` and `fdb_get_default_kvs_config` APIs, where the details are described in [fdb_types.h][fdb_types]. 
 
+Note that an ForestDB file handle (fdb_file_handle) and KV store handle (fdb_handle) cannot be shared by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
 
 ### Creating & Opening A KV Store In A DB File
 
