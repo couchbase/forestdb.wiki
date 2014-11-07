@@ -516,7 +516,7 @@ status = fdb_get_kv(db, "foo", 3, &value, &value_len);
 
 Using Iterators
 ---------------
-An iterator traverses a DB instance in order by key or sequence number. It can also traverse a smaller range of keys or sequences. An index operates on a snapshot of the database, so any mutations made after the iterator is created have no effect on the documents returned by the iterator.
+An iterator traverses a KV store instance in order by key or sequence number. It can also traverse a smaller range of keys or sequences. An index operates on a snapshot of the database, so any mutations made after the iterator is created have no effect on the documents returned by the iterator.
 
 `fdb_iterator_init` and `fdb_iterator_sequence_init` create an iterator for keys and sequence numbers, respectively:
 ```C
@@ -668,7 +668,7 @@ status = fdb_get_seqnum(db, &seqnum);
 
 Creating A Snapshot
 -------------------
-ForestDB can create a snapshot of a specific DB instance, using a sequence number that corresponds to one of the commits that have been persisted in the same database instance. A snapshot is a read-only immutable DB handle: subsequent changes to the database will have no effect on the snapshot.
+ForestDB can create a snapshot of a specific KV store instance, using a sequence number that corresponds to one of the commits that have been persisted in the same database instance. A snapshot is a read-only immutable DB handle: subsequent changes to the database will have no effect on the snapshot.
 
 The following example shows how to create a snapshot:
 ```C
@@ -690,7 +690,7 @@ A snapshot is treated as a read-only KV store handle, thus it must be closed wit
 
 Rollback
 --------
-You can rollback a KV store to a specific point represented by a sequence number that corresponds to a commit. `fdb_rollback` reverts a KV store as follows:
+You can rollback a KV store instance to a specific point represented by a sequence number that corresponds to a commit. `fdb_rollback` reverts a KV store instance as follows:
 ```C
 fdb_file_handle *dbfile,
 fdb_status status;
@@ -709,7 +709,7 @@ Note that all other mutations of the DB file are blocked while the rollback oper
 
 Using Transactions
 ------------------
-ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Atomic updates across multiple KV stores in a DB file are possible. Here's a simple example that atomically updates `doc1` and `doc2` to KV stores `db1` and `db2`, respectively:
+ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Atomic updates across multiple KV stores in a DB instance are possible. Here's a simple example that atomically updates `doc1` and `doc2` to KV stores `db1` and `db2`, respectively:
 ```C
 fdb_file_handle *dbfile;
 fdb_handle *db1, *db2;
@@ -749,7 +749,7 @@ status = fdb_abort_transaction(dbfile);
 
 Multi-Threaded Accesses
 -----------------------
-Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a DB file for each thread. The `fdb_handle` structure is not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share one DB handle. The following example shows how to concurrently access to a DB instance:
+Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a DB file for each thread. Both the `fdb_file_handle` and `fdb_handle` structure is not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share one DB or KV store handle. The following example shows how to concurrently access to a DB instance:
 
  * Thread 1
 
@@ -950,7 +950,7 @@ status = fdb_kvs_open_default(dbfile, &db, &kvs_config);
 ...
 ```
 
-If you open a DB file that contains at least one KV store that is based on custom key order, all custom comparison functions should be passed with corresponding names, through `fdb_open_custom_cmp` API. Suppose that there are four KV stores: default, `KV1`, `KV2`, and `KV3`, where the default and `KV3` use custom comparison functions `_cmp_double` and `_cmp_substring`, respectively, the following example represents how to pass the custom comparison functions when the DB file is opened:
+If you open a DB file that contains at least one KV store that is based on custom key order, all custom comparison functions should be passed with corresponding KV store names, through `fdb_open_custom_cmp` API. Suppose that there are four KV stores: `default`, `KV1`, `KV2`, and `KV3`, where the `default` and `KV3` use custom comparison functions `_cmp_double` and `_cmp_substring`, respectively, the following example represents how to pass the custom comparison functions when the DB file is opened:
 
 ```C
 fdb_file_handle *dbfile;
