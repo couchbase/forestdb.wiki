@@ -34,7 +34,7 @@ assert(status == FDB_RESULT_SUCCESS);
 
 ```
 
-The default KV store is opened using `NULL` KV store name. Note that there is an alternative API `fdb_kvs_open_default` for opening the default KV store, so that you can use it as follows:
+When `NULL` is passed as KV store instance name, then it creates a new KV store instance named `"default"`. Note that there is an alternative API `fdb_kvs_open_default` for opening the default KV store, so that you can use it as follows:
 
 ```C
 ...
@@ -42,7 +42,6 @@ status = fdb_kvs_open_default(dbfile, &db, &kvs_config);
 assert(status == FDB_RESULT_SUCCESS);
 ...
 ```
-
 
 Almost all ForestDB API calls return their results as `fdb_status` type. The return value will be `FDB_RESULT_SUCCESS` if the call succeeded. Otherwise, the value has an error number defined in [fdb_errors.h][fdb_errors].
 
@@ -982,7 +981,7 @@ Note that KV stores based on the default (i.e., lexicographical) key order do no
 
 Destroying database file(s)
 --------------------------------
-If you wish to clean up all the files associated with a ForestDB instance, you can call the `fdb_destroy` api as follows..
+If you wish to clean up all the files associated with a ForestDB instance, you can call the `fdb_destroy` api as follows:
 
 ```C
 fdb_status status;
@@ -995,6 +994,21 @@ status = fdb_destroy("/tmp/db_filename", &config);
 ```
 
 The above routine can be useful to clean up all ForestDB files including meta data files for an auto compaction setting. If the destroyed file is currently being compacted by the auto compaction daemon which is still running, then `fdb_destroy` will return `FDB_RESULT_IN_USE_BY_COMPACTOR`, and the operation would need to be retried after the file compaction completes. In case of manual compaction a best-effort is done to wipe out all known files associated with the ForestDB path provided.
+
+### Dropping A KV Store Instance In A Database Instance
+
+You can remove a specific KV store instance in a DB instance, without affecting any other KV store instances in the same DB. The example below removes the KV store named `"KV1"`:
+
+```C
+fdb_file_handle *dbfile;
+fdb_status status;
+...
+
+status = fdb_kvs_remove(dbfile, "KV1");
+...
+``` 
+
+All handles to the KV store should be closed before calling `fdb_kvs_remove`. Once you drop a KV store, all documents stored in the KV store will be permanently removed. Note that the DB file size will not be reduced immediately, because the stale documents still reside in the file. If you want to physically eliminate the stale data, call `fdb_compact` after dropping a KV store instance.
 
 [fdb_errors]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_errors.h
 [fdb_types]:https://github.com/couchbaselabs/forestdb/blob/master/include/libforestdb/fdb_types.h
