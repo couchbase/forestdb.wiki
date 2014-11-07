@@ -520,7 +520,7 @@ An iterator traverses a KV store instance in order by key or sequence number. It
 
 `fdb_iterator_init` and `fdb_iterator_sequence_init` create an iterator for keys and sequence numbers, respectively:
 ```C
-fdb_handle *kvhandle,
+fdb_kvs_handle *kvhandle,
 fdb_iterator *itr_key, *itr_seq;
 fdb_status status;
 ...
@@ -735,7 +735,7 @@ There are two [isolation levels](https://en.wikipedia.org/wiki/Isolation_level) 
 If you want to revert all dirty updates after `fdb_begin_transaction`, invoke `fdb_abort_transaction` instead of `fdb_end_transaction`:
 ```C
 fdb_file_handle *fhandle;
-fdb_handle *kv1, *kv2;
+fdb_kvs_handle *kv1, *kv2;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 ...
@@ -750,7 +750,7 @@ status = fdb_abort_transaction(fhandle);
 
 Multi-Threaded Accesses
 -----------------------
-Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on an ForestDB file for each thread. Both the `fdb_file_handle` and `fdb_handle` structure are not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share the same file or KV store handle. The following example shows how to concurrently access to an ForestDB file:
+Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on an ForestDB file for each thread. Both the `fdb_file_handle` and `fdb_kvs_handle` structure are not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share the same file or KV store handle. The following example shows how to concurrently access to an ForestDB file:
 
  * Thread 1
 
