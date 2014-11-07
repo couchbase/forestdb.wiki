@@ -49,7 +49,7 @@ ForestDB provides several configuration options via two types: `fdb_config` and 
 
 Note that an ForestDB file handle (`fdb_file_handle`) and KV store handle (`fdb_handle`) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
 
-### Creating & Opening A KV Store In A DB File
+### Creating & Opening A KV Store In A DB Instance
 
 ForestDB supports multiple KV stores in a DB instance, and you can create new empty KV stores using the `fdb_kvs_open` API. The example below shows how to create a new KV store in the given DB instance:
 
@@ -106,17 +106,17 @@ assert(status == FDB_RESULT_SUCCESS);
 
 ```C
 fdb_file_handle *dbfile;
-fdb_handle *default, *db1, *db2;
+fdb_handle *db_default, *db1, *db2;
 fdb_kvs_config kvs_config;
 fdb_status status;
 ...
 
-status = fdb_kvs_open_default(dbfile, &default, &kvs_config);
+status = fdb_kvs_open_default(dbfile, &db_default, &kvs_config);
 status = fdb_kvs_open(dbfile, &db1, "First DB", &kvs_config);
 status = fdb_kvs_open(dbfile, &db2, "Second DB", &kvs_config);
 ...
 
-// This call also closes default, db1, and db2 handles.
+// This call also closes db_default, db1, and db2 handles.
 status = fdb_close(dbfile);
 assert(status == FDB_RESULT_SUCCESS);
 ```
@@ -233,7 +233,7 @@ status = fdb_doc_free(doc);
 ```
 
 ### Writing A Batch of Documents
-To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end:
+To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end. Note that updates across multiple KV stores can be batched. :
 ```C
 fdb_file_handle *dbfile;
 fdb_handle *db;
