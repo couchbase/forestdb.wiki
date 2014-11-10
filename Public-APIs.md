@@ -6,11 +6,11 @@ The examples of ForestDB APIs described in this page are in the C language. The 
 
 \* You can find the old APIs used in the 1.0 beta at the [[Public APIs (1.0 Beta)]] page.
 
-Creating & Opening An ForestDB file
+Creating & Opening A ForestDB file
 -----------------------------
-Each ForestDB file has a unique name, that is used as a prefix of the path name for the file. An ForestDB file contains more than one KV store where documents are actually stored.
+Each ForestDB file has a unique name, that is used as a prefix of the path name for the file. A ForestDB file contains more than one KV store where documents are actually stored.
 
-The following example shows how to create and open an ForestDB file and open the default KV store from the file handle. Note that the default configuration creates a new ForestDB file if not exist.
+The following example shows how to create and open a ForestDB file and open the default KV store from the file handle. Note that the default configuration creates a new ForestDB file if not exist.
 
 ```C
 #include <assert.h>
@@ -45,11 +45,11 @@ assert(status == FDB_RESULT_SUCCESS);
 
 Almost all ForestDB API calls return their results as `fdb_status` type. The return value will be `FDB_RESULT_SUCCESS` if the call succeeded. Otherwise, the value has an error number defined in [fdb_errors.h][fdb_errors].
 
-ForestDB provides several configuration options via two types: `fdb_config` and `fdb_kvs_config`, for an ForestDB file and KV store instance, respectively. You can get the default configuration by calling `fdb_get_default_config` and `fdb_get_default_kvs_config` APIs, where the details are described in [fdb_types.h][fdb_types]. 
+ForestDB provides several configuration options via two types: `fdb_config` and `fdb_kvs_config`, for a ForestDB file and KV store instance, respectively. You can get the default configuration by calling `fdb_get_default_config` and `fdb_get_default_kvs_config` APIs, where the details are described in [fdb_types.h][fdb_types]. 
 
-Note that an ForestDB file handle (`fdb_file_handle`) and KV store handle (`fdb_kvs_handle`) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
+Note that a ForestDB file handle (`fdb_file_handle`) and KV store handle (`fdb_kvs_handle`) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
 
-### Creating & Opening A KV Store In An ForestDB File
+### Creating & Opening A KV Store In A ForestDB File
 
 ForestDB supports multiple KV stores in a single ForestDB file, and you can create new empty KV stores using the `fdb_kvs_open` API. The example below shows how to create a new KV store in the file:
 
@@ -89,7 +89,7 @@ config.buffercache_size = 0; // disable
 The block cache is globally shared across all active ForestDB files, thus `buffercache_size` will be ignored if the block cache is already initialized by the previously called `fdb_open` API.
 
 
-Closing An ForestDB File
+Closing A ForestDB File
 ------------------
 If you want to close a KV store handle, call `fdb_kvs_close` as follows:
 
@@ -710,7 +710,7 @@ Note that all other mutations are blocked while the rollback operation is being 
 
 Using Transactions
 ------------------
-ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Atomic updates across multiple KV stores in an ForestDB file are possible. Here's a simple example that atomically updates `doc1` and `doc2` to KV stores `kv1` and `kv2`, respectively:
+ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Atomic updates across multiple KV stores in a ForestDB file are possible. Here's a simple example that atomically updates `doc1` and `doc2` to KV stores `kv1` and `kv2`, respectively:
 ```C
 fdb_file_handle *fhandle;
 fdb_kvs_handle *kv1, *kv2;
@@ -750,7 +750,7 @@ status = fdb_abort_transaction(fhandle);
 
 Multi-Threaded Accesses
 -----------------------
-Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on an ForestDB file for each thread. Both the `fdb_file_handle` and `fdb_kvs_handle` structure are not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share the same file or KV store handle. The following example shows how to concurrently access to an ForestDB file:
+Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a ForestDB file for each thread. Both the `fdb_file_handle` and `fdb_kvs_handle` structure are not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share the same file or KV store handle. The following example shows how to concurrently access to a ForestDB file:
 
  * Thread 1
 
@@ -827,7 +827,7 @@ status = fdb_compact(fhandle, NULL);
 
 ### Switching Compaction mode
 
-An ForestDB file created under auto-compaction mode cannot be opened under manual-compaction mode, and vice versa. To open an ForestDB file based on different compaction mode, it has to switch its compaction mode using `fdb_switch_compaction_mode` API:
+A ForestDB file created under auto-compaction mode cannot be opened under manual-compaction mode, and vice versa. To open a ForestDB file based on different compaction mode, it has to switch its compaction mode using `fdb_switch_compaction_mode` API:
 ```C
 fdb_file_handle *fhandle;
 fdb_status status;
@@ -849,7 +849,7 @@ status = fdb_open(&fhandle, "/tmp/db_filename", &config);
 
 ### Changing Compaction Threshold
 
-`fdb_switch_compaction_mode` also can be used for changing the compaction threshold for an ForestDB file whose compaction mode is currently auto-compaction. The following example changes the compaction threshold of the file from 30% to 50%:
+`fdb_switch_compaction_mode` also can be used for changing the compaction threshold for a ForestDB file whose compaction mode is currently auto-compaction. The following example changes the compaction threshold of the file from 30% to 50%:
 ```C
 fdb_file_handle *fhandle;
 fdb_status status;
@@ -919,7 +919,7 @@ status = fdb_doc_free(doc);
 ...
 ```
 
-Note: This example is not endian-safe, so an ForestDB file created on a little-endian CPU would not be readable on a big-endian CPU! Any real usage of custom key types should be careful to represent keys with a consistent byte ordering.
+Note: This example is not endian-safe, so a ForestDB file created on a little-endian CPU would not be readable on a big-endian CPU! Any real usage of custom key types should be careful to represent keys with a consistent byte ordering.
 
 The next example shows another code that uses a custom comparison function for non-primitive type keys:
 
@@ -951,7 +951,7 @@ status = fdb_kvs_open_default(fhandle, &kvhandle, &kvs_config);
 ...
 ```
 
-If you open an ForestDB file that contains at least one KV store that is based on custom key order, all custom comparison functions should be passed with corresponding KV store names, through `fdb_open_custom_cmp` API. Suppose that there are four KV stores: `default`, `KV1`, `KV2`, and `KV3`, where the `default` and `KV3` use custom comparison functions `_cmp_double` and `_cmp_substring`, respectively, the following example represents how to pass the custom comparison functions when the file is opened:
+If you open a ForestDB file that contains at least one KV store that is based on custom key order, all custom comparison functions should be passed with corresponding KV store names, through `fdb_open_custom_cmp` API. Suppose that there are four KV stores: `default`, `KV1`, `KV2`, and `KV3`, where the `default` and `KV3` use custom comparison functions `_cmp_double` and `_cmp_substring`, respectively, the following example represents how to pass the custom comparison functions when the file is opened:
 
 ```C
 fdb_file_handle *fhandle;
@@ -982,7 +982,7 @@ Note that KV stores based on the default (i.e., lexicographical) key order do no
 
 Destroying ForestDB File(s)
 --------------------------------
-If you want to remove an ForestDB file, you can call the `fdb_destroy` api as follows:
+If you want to remove a ForestDB file, you can call the `fdb_destroy` api as follows:
 
 ```C
 fdb_status status;
@@ -996,9 +996,9 @@ status = fdb_destroy("/tmp/db_filename", &config);
 
 The above routine can be useful to clean up all ForestDB files including meta data files for an auto compaction setting. If the destroyed file is currently being compacted by the auto compaction daemon which is still running, then `fdb_destroy` will return `FDB_RESULT_IN_USE_BY_COMPACTOR`, and the operation would need to be retried after the file compaction completes. In case of manual compaction a best-effort is done to wipe out all known files associated with the ForestDB path provided.
 
-### Dropping A KV Store Instance From An ForestDB file
+### Dropping A KV Store Instance From A ForestDB file
 
-You can remove a specific KV store instance from an ForestDB file, without affecting any other KV store instances in the same file. The example below removes the KV store named `"KV1"`:
+You can remove a specific KV store instance from a ForestDB file, without affecting any other KV store instances in the same file. The example below removes the KV store named `"KV1"`:
 
 ```C
 fdb_file_handle *fhandle;
