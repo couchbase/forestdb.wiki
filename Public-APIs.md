@@ -17,7 +17,7 @@ The following example shows how to create and open a ForestDB file and open the 
 #include "libforestdb/forestdb.h"
 
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 fdb_config config;
 fdb_kvs_config kvs_config;
@@ -47,7 +47,7 @@ Almost all ForestDB API calls return their results as `fdb_status` type. The ret
 
 ForestDB provides several configuration options via two types: `fdb_config` and `fdb_kvs_config`, for a ForestDB file and KV store instance, respectively. You can get the default configuration by calling `fdb_get_default_config` and `fdb_get_default_kvs_config` APIs, where the details are described in [fdb_types.h][fdb_types]. 
 
-Note that a ForestDB file handle (`fdb_file_handle`) and KV store handle (`fdb_kvs_handle`) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
+Note that a ForestDB file handle (`fdb_file_handle`) and KV store handle (`fdb_handle`) cannot be used simultaneously by two or more threads, which means that each thread should have its own handles. As some languages (e.g., Golang) abstract threading, we recommend them to use the pooling for readers and writers.
 
 ### Creating & Opening A KV Store In A ForestDB File
 
@@ -55,7 +55,7 @@ ForestDB supports multiple KV stores in a single ForestDB file, and you can crea
 
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 fdb_kvs_config kvs_config;
 
@@ -94,7 +94,7 @@ Closing A ForestDB File
 If you want to close a KV store handle, call `fdb_kvs_close` as follows:
 
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 ...
 
@@ -106,7 +106,7 @@ assert(status == FDB_RESULT_SUCCESS);
 
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *default_kv, *kvhandle1, *kvhandle2;
+fdb_handle *default_kv, *kvhandle1, *kvhandle2;
 fdb_kvs_config kvs_config;
 fdb_status status;
 ...
@@ -193,7 +193,7 @@ Inserting A Document Into A KV store
 The following example shows how to insert a document into a KV store by calling `fdb_set`:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 ...
@@ -215,7 +215,7 @@ After making one or more changes to their corresponding KV stores, you must invo
 If you want to write data to disk asynchronously, ForestDB supports an option for asynchronous commit mode in `fdb_config`. The following example shows how to write a document and commit the update asynchronously. Note that `fdb_commit` should be called even though the file is opened with asynchronous option.
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 fdb_config config;
@@ -236,7 +236,7 @@ status = fdb_doc_free(doc);
 To commit more than one document update at once, call `fdb_set` for each document and then invoke `fdb_commit` at the end. Note that updates across multiple KV stores can be batched. :
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc1, *doc2, *doc3;
 fdb_status status;
 ...
@@ -286,7 +286,7 @@ Retrieving A Document From A KV Store
 
 ForestDB provides two kinds of retrieval methods: retrieval by key and retrieval by sequence number. If you want to get a document using its key, create a document with empty meta and body fields, and call `fdb_get`:
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 ...
@@ -305,7 +305,7 @@ A document can also be retrieved by its sequence number, which is a value assign
 To get a document by its sequence number, create an empty document, assign a sequence number to it, and call `fdb_get_byseq`:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 fdb_seqnum_t seqnum;
@@ -332,7 +332,7 @@ Reading Metadata of A Document
 ------------------------------
 To read a document's metadata only, without its body, ForestDB provides two operations: `fdb_get_metaonly` and `fdb_get_metaonly_byseq`. Their usage is same as those of `fdb_get` and `fdb_get_byseq`:
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 ...
@@ -343,7 +343,7 @@ status = fdb_get_metaonly(kvhandle, doc);
 ```
 
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 fdb_seqnum_t seqnum;
@@ -372,7 +372,7 @@ Each document contains an `offset` field (a 64-bit unsigned integer) which is se
 #include <stdint.h>
 ...
 
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 uint64_t offset;
@@ -395,7 +395,7 @@ Deleting A Document From A KV Store
 Deleting a document is similar to updating it. The following example shows how to delete a document:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 ...
@@ -458,7 +458,7 @@ ForestDB provides simplified key-value operations, for those who do not want to 
 To insert a key-value pair, call `fdb_set_kv`:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 ...
 
@@ -469,7 +469,7 @@ status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
 
 By calling `fdb_get_kv`, you can get a value corresponding to a key:
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 void *value;
 size_t value_len;
@@ -485,7 +485,7 @@ You should free the value returned from `fdb_get_kv` API by calling `free`.
 Key-value pairs can be deleted using `fdb_del_kv` API:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 ...
 
@@ -497,7 +497,7 @@ status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
 Since these key-value pairs are internally converted to and stored as documents, the simplified functions are compatible with the original APIs such as `fdb_set` and `fdb_get`. The following example gets the body of a document inserted using `fdb_set`, by calling `fdb_get_kv`.
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 void *value;
@@ -520,7 +520,7 @@ An iterator traverses a KV store instance in order by key or sequence number. It
 
 `fdb_iterator_init` and `fdb_iterator_sequence_init` create an iterator for keys and sequence numbers, respectively:
 ```C
-fdb_kvs_handle *kvhandle,
+fdb_handle *kvhandle,
 fdb_iterator *itr_key, *itr_seq;
 fdb_status status;
 ...
@@ -561,7 +561,7 @@ Once an iterator is created, you can get the documents from the iterator by call
 
 `fdb_iterator_next` returns `FDB_RESULT_ITERATOR_FAIL` when it reaches the end of the range. When finished, you should close the iterator by calling `fdb_iterator_close`.
 ```C
-fdb_kvs_handle *kvhandle,
+fdb_handle *kvhandle,
 fdb_doc *doc;
 fdb_iterator *itr_key;
 fdb_status status;
@@ -579,7 +579,7 @@ status = fdb_iterator_close(itr_key);
 ```
 
 ```C
-fdb_kvs_handle *kvhandle,
+fdb_handle *kvhandle,
 fdb_doc *doc;
 fdb_iterator *itr_seq;
 fdb_status status;
@@ -641,7 +641,7 @@ The return type is a `fdb_file_info` struct that contains the following informat
 
 A similar API `fdb_get_kvs_info` exists for KV store instances. The example below shows how to get information about a KV store:
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_kvs_info kvs_info;
 fdb_status status;
 ...
@@ -657,7 +657,7 @@ The attributes of the return type `fdb_kvs_info` are as follows:
 Note that there is a separate API that returns the last sequence number only:
 
 ```C
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_seqnum_t seqnum;
 fdb_status status;
 ...
@@ -673,7 +673,7 @@ ForestDB can create a snapshot of a specific KV store instance, using a sequence
 The following example shows how to create a snapshot:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle, *snapshot;
+fdb_handle *kvhandle, *snapshot;
 fdb_status status;
 fdb_seqnum_t seqnum;
 ...
@@ -693,7 +693,7 @@ Rollback
 You can rollback a KV store instance to a specific point represented by a sequence number that corresponds to a commit. `fdb_rollback` reverts a KV store instance as follows:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 fdb_seqnum_t seqnum;
 ...
@@ -713,7 +713,7 @@ Using Transactions
 ForestDB supports transactional features which makes it possible to atomically update multiple documents. You can begin a transaction by calling `fdb_begin_transaction`, and commit dirty updates by calling `fdb_end_transaction`. Atomic updates across multiple KV stores in a ForestDB file are possible. Here's a simple example that atomically updates `doc1` and `doc2` to KV stores `kv1` and `kv2`, respectively:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kv1, *kv2;
+fdb_handle *kv1, *kv2;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 ...
@@ -735,7 +735,7 @@ There are two [isolation levels](https://en.wikipedia.org/wiki/Isolation_level) 
 If you want to revert all dirty updates after `fdb_begin_transaction`, invoke `fdb_abort_transaction` instead of `fdb_end_transaction`:
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kv1, *kv2;
+fdb_handle *kv1, *kv2;
 fdb_doc *doc1, *doc2;
 fdb_status status;
 ...
@@ -750,13 +750,13 @@ status = fdb_abort_transaction(fhandle);
 
 Multi-Threaded Accesses
 -----------------------
-Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a ForestDB file for each thread. Both the `fdb_file_handle` and `fdb_kvs_handle` structure are not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share the same file or KV store handle. The following example shows how to concurrently access to a ForestDB file:
+Since ForestDB is based on an MVCC model, concurrent read and update operations do not block each other. All ForestDB operations are thread-safe, but you should open a separate handle on a ForestDB file for each thread. Both the `fdb_file_handle` and `fdb_handle` structure are not thread-safe, and ForestDB does not guarantee thread-safety if multiple threads share the same file or KV store handle. The following example shows how to concurrently access to a ForestDB file:
 
  * Thread 1
 
 ```C
 fdb_file_handle *fhandle_thread1;
-fdb_kvs_handle *kvhandle_thread1;
+fdb_handle *kvhandle_thread1;
 fdb_status status;
 fdb_config config;
 fdb_kvs_config kvs_config;
@@ -775,7 +775,7 @@ status = fdb_close(fhandle_thread1);
 
 ```C
 fdb_file_handle *fhandle_thread2;
-fdb_kvs_handle *kvhandle_thread2;
+fdb_handle *kvhandle_thread2;
 fdb_status status;
 fdb_config config;
 fdb_kvs_config kvs_config;
@@ -893,7 +893,7 @@ int _cmp_double(void *key1_ptr, size_t keylen1,
 ```
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_doc *doc;
 fdb_status status;
 fdb_config config;
@@ -936,7 +936,7 @@ int _cmp_substring(void *key1, size_t keylen1,
 ```
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
+fdb_handle *kvhandle;
 fdb_status status;
 fdb_config config;
 fdb_kvs_config kvs_config
@@ -955,7 +955,7 @@ If you open a ForestDB file that contains at least one KV store that is based on
 
 ```C
 fdb_file_handle *fhandle;
-fdb_kvs_handle *default, *kv1, *kv2, *kv3;
+fdb_handle *default, *kv1, *kv2, *kv3;
 fdb_status status;
 fdb_config config;
 fdb_kvs_config kvs_config
