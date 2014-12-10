@@ -620,7 +620,7 @@ if (status == FDB_RESULT_SUCCESS) {
 ```
 Afterwards, the next call to `fdb_iterator_get` will return the document of the key that you sought to.
 
-If a given seek key does not exist, `fdb_iterator_seek` positions the iterator to the smallest key greater (or the largest key smaller) than the seek key if FDB_ITR_SEEK_HIGHER (or FDB_ITR_SEEK_LOWER) is passed as a seek option.
+If a given seek key does not exist, `fdb_iterator_seek` positions the iterator to the smallest key greater (or the largest key smaller) than the seek key if `FDB_ITR_SEEK_HIGHER` (or `FDB_ITR_SEEK_LOWER`) is passed as a seek option.
 
 In addition, `fdb_iterator_seek_to_min` and `fdb_iterator_seek_to_max` APIs can be used to move the iterator to the smallest and largest key in the iteration range, respectively:
 ```C
@@ -644,6 +644,7 @@ status = fdb_iterator_prev(itr_key);
 if (status == FDB_RESULT_SUCCESS) {
     status = fdb_iterator_get(itr_key, &doc);
     ...
+    fdb_doc_free(doc);
 }
 ```
 Basically, an iterator can move or seek in forward or backward direction.
