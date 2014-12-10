@@ -537,7 +537,7 @@ assert(status == FDB_RESULT_SUCCESS);
 ...
 ```
 
-You can assign a specific range to the iterator, by passing **start** and **end** values of the range. The following example creates an iterator traversing from key `aaa` to key `zzz` (inclusive):
+You can assign a specific range to the iterator, by passing **min** and **max** values of the range. The following example creates an iterator traversing from key `aaa` to key `zzz` (inclusive):
 ```C
 ...
 status = fdb_iterator_init(kvhandle, &itr_key,
@@ -545,9 +545,9 @@ status = fdb_iterator_init(kvhandle, &itr_key,
                            FDB_ITR_NONE);
 ...
 ```
-If you pass `NULL` as the **start** key, the iterator starts at the first (smallest) key. If the **end** key is `NULL`, the iterator terminates after the last (largest) key. If the **start** key does not exist in the KV store, the iterator begins from the smallest key that is greater than the **start** key. If the **end** key does not exist in the KV store, the iterator ends at the greatest key that is smaller than the **end** key.
+If you pass `NULL` as the **min** key, the iterator starts at the smallest key in a given KV store. If the **max** key is `NULL`, the iterator terminates after the largest key in the KV store. If the **min** key does not exist in the KV store, the iterator begins from the smallest key that is greater than the **min** key. If the **max** key does not exist in the KV store, the iterator ends at the largest key that is smaller than the **max** key.
 
-The last parameter to `fdb_iterator_init` is a set of option flags. The available options are to return only document metadata not bodies (`FDB_ITR_METAONLY`), and to omit deleted documents from the iteration (`FDB_ITR_NO_DELETES`).
+The last parameter to `fdb_iterator_init` is a set of option flags. The available options are to return only document metadata not bodies (`FDB_ITR_METAONLY`), to omit deleted documents from the iteration (`FDB_ITR_NO_DELETES`), and to not include the min (`FDB_ITR_SKIP_MIN_KEY`) and max (`FDB_ITR_SKIP_MAX_KEY`) keys in the iteration range.
 
 `fdb_iterator_sequence_init` follows the same semantics. The example below shows how to create an iterator for the range of sequence number from 10 to 20:
 ```C
@@ -557,7 +557,7 @@ status = fdb_iterator_sequence_init(kvhandle, &itr_seq,
 ...
 ```
 
-Once an iterator is created, you can get the documents from the iterator by calling `fdb_iterator_next`, regardless of the type of the iterator. `fdb_iterator_next` returns `FDB_RESULT_SUCCESS` if the next document for the iterator exists; in that case its `doc` parameter will point to an `fdb_doc` filled in with the contents of the next document. (As usual, this document structure should be freed when you're done using it.)
+Once an iterator is created, you can get the documents from the iterator by calling `fdb_iterator_get` and `fdb_iterator_next` repetitively, regardless of the type of the iterator. `fdb_iterator_next` returns `FDB_RESULT_SUCCESS` if the next document for the iterator exists. `doc` parameter in `fdb_iterator_get` API will point to an `fdb_doc` filled in with the contents of the document pointed by the iterator. (As usual, this document structure should be freed when you're done using it.)
 
 `fdb_iterator_next` returns `FDB_RESULT_ITERATOR_FAIL` when it reaches the end of the range. When finished, you should close the iterator by calling `fdb_iterator_close`.
 ```C
@@ -570,10 +570,15 @@ fdb_status status;
 status = fdb_iterator_init(kvhandle, &itr_key,
                            NULL, 0, NULL, 0,
                            FDB_ITR_NONE);
-while(fdb_iterator_next(itr_key, &doc) == FDB_RESULT_SUCCESS) {
+do {
+    status = fdb_iterator_get(itr_key, &doc);
+    if (status != FDB_RESULT_SUCCESS) {
+        break;
+    }
     ...
     fdb_doc_free(doc);
-}
+} while(fdb_iterator_next(itr_key) != FDB_RESULT_ITERATOR_FAIL);
+
 status = fdb_iterator_close(itr_key);
 ...
 ```
@@ -587,35 +592,45 @@ fdb_status status;
 
 status = fdb_iterator_sequence_init(kvhandle, &itr_seq,
                                     0, 0, FDB_ITR_NONE);
-while(fdb_iterator_next(itr_seq, &doc) == FDB_RESULT_SUCCESS) {
+do {
+    status = fdb_iterator_get(itr_seq, &doc);
+    if (status != FDB_RESULT_SUCCESS) {
+        break;
+    }
     ...
     fdb_doc_free(doc);
-}
+} while(fdb_iterator_next(itr_seq) != FDB_RESULT_ITERATOR_FAIL);
 status = fdb_iterator_close(itr_seq);
 ...
 ```
 
-If you want to move an iterator forward to get a document for a specific key, call `fdb_iterator_seek`:
+If you want to move an iterator to get a document for a specific key, call `fdb_iterator_seek`:
 ```C
 fdb_iterator *itr_key;
 fdb_status status;
 fdb_doc doc;
 ...
 
-status = fdb_iterator_seek(itr_key, "car", 3);
-status = fdb_iterator_next(itr_key, &doc);
+status = fdb_iterator_seek(itr_key, "car", 3, FDB_ITR_SEEK_HIGHER);
+if (status == FDB_RESULT_SUCCESS) {
+    status = fdb_iterator_get(itr_key, &doc);
+    ...
+}
 ...
 ```
-Afterwards, the next call to `fdb_iterator_next` will return the document of the key that you sought to.
+Afterwards, the next call to `fdb_iterator_get` will return the document of the key that you sought to.
 
-If the given key does not exist, `fdb_iterator_seek` moves to the smallest key greater than the given key.
+If a given seek key does not exist, `fdb_iterator_seek` positions the iterator to the smallest key greater (or the largest key smaller) than the seek key if FDB_ITR_SEEK_HIGHER (or FDB_ITR_SEEK_LOWER) is passed as a seek option. 
 
 If you want to move an iterator backward, call `fdb_iterator_prev`:
 ```C
-status = fdb_iterator_prev(itr_key, &doc);
-...
+status = fdb_iterator_prev(itr_key);
+if (status == FDB_RESULT_SUCCESS) {
+    status = fdb_iterator_get(itr_key, &doc);
+    ...
+}
 ```
-Iterator can move in both direction, and can seek in either direction.
+Basically, an iterator can move in both direction, and can seek in either direction.
 
 Getting Information of A ForestDB File
 ------------------------------------
