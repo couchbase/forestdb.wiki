@@ -2,8 +2,6 @@ Public APIs
 ===========
 The examples of ForestDB APIs described in this page are in the C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, each of which is an arbitrary length* sequence of uninterpreted bytes. Documents are ordered by key (defaulting to a simple lexicographic sort, like `memcmp`) and can be iterated in that order.
 
-\* The current implementation limits the length of keys to 3840 bytes, but this will be relaxed in the future.
-
 \* You can find the old APIs used in the 1.0 beta at the [[Public APIs (1.0 Beta)]] page.
 
 Creating & Opening A ForestDB file
