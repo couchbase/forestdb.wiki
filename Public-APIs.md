@@ -719,6 +719,47 @@ To create an in-memory snapshot for a given KV store, FDB_SNAPSHOT_INMEM should 
 
 As a snapshot is treated as a read-only KV store handle, it must be closed with `fdb_kvs_close` when it is not needed anymore.
 
+When the client opens a ForestDB file, it may need to know the list of all the snapshots that can be instantiated from the file. For this, the client can use `fdb_get_all_snap_markers` API as follows:
+
+```C
+fdb_file_handle *fhandle;
+fdb_kvs_handle *kv1, *kv2, *snapshot;
+fdb_status status;
+fdb_snapshot_info_t *markers;
+uint64_t num_markers;
+fdb_seqnum_t seqnum = 0;
+bool found_snapshot_marker = false;
+
+...
+status = fdb_kvs_open(fhandle, &kv1, "kv1", &kvs_config);
+status = fdb_kvs_open(fhandle, &kv2, "kv2", &kvs_config);
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+
+status = fdb_get_all_snap_markers(fhandle, &markers, &num_markers);
+for (int i = 0; i < num_markers; ++i) {
+    for (int j = 0; j < markers[i].num_kvs_markers; ++j) {
+        if (!strcmp(markers[i].kvs_markers[j].kv_store_name, "kv1")) {
+            seqnum = markers[i].kvs_markers[j].seqnum;
+            found_snapshot_marker = true;
+            break;
+        }
+    }
+    if (found_snapshot_marker) {
+        break;
+    }
+}
+status = fdb_free_snap_markers(markers, num_markers);
+
+if (found_snapshot_marker) {
+    status = fdb_snapshot_open(kv1, &snapshot, seqnum);
+    ...
+    status = fdb_kvs_close(snapshot);
+}
+...
+```
+
+As seen above, the snapshot of a given KV store "kv1" can be created using one of its snapshot markers that still exist in the file.
 
 Rollback
 --------
