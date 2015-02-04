@@ -715,7 +715,9 @@ status = fdb_snapshot_open(kvhandle, &snapshot, seqnum);
 
 status = fdb_kvs_close(snapshot);
 ```
-A snapshot is treated as a read-only KV store handle, thus it must be closed with `fdb_kvs_close` when it is not needed anymore.
+To create an in-memory snapshot for a given KV store, FDB_SNAPSHOT_INMEM should be passed to `fdb_snapshot_open` API as a sequence number. An in-memory snapshot is a non-durable consistent view of the KV store instance and carries the latest version of all the keys and values at the point of the snapshot and can even be taken out of uncommitted transactions.
+
+As a snapshot is treated as a read-only KV store handle, it must be closed with `fdb_kvs_close` when it is not needed anymore.
 
 
 Rollback
