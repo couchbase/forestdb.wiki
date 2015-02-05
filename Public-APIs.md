@@ -882,7 +882,7 @@ status = fdb_compact(fhandle, "/tmp/db_filename2");
 ```
 After compaction, the previous file `/tmp/db_filename` is removed and new file `/tmp/db_filename2` is created. All file handles referring to the old file automatically change their information to point to the new file, thus it is not necessary to close the old file and open the new file.
 
-Note that you do not need to manually compact the file in auto-compaction mode, but manual compaction is possible by calling `fdb_compact` with a `NULL` filename as follows:
+Note that you do not need to manually compact the file in auto-compaction mode, but manual compaction is still possible by calling `fdb_compact` with a `NULL` filename as follows:
 ```C
 fdb_file_handle *fhandle;
 fdb_status status;
@@ -895,6 +895,34 @@ status = fdb_open(&fhandle, "/tmp/db_filename", &config);
 ...
 
 status = fdb_compact(fhandle, NULL);
+...
+```
+
+If the client wants to retain the stale data up to a given snapshot marker that corresponds to one of the commits in a ForestDB file, then `fdb_compact_upto` API can be used as shown in the following example:
+
+```C
+fdb_file_handle *fhandle;
+fdb_status status;
+fdb_config config;
+fdb_snapshot_info_t *markers;
+uint64_t num_markers;
+fdb_snapshot_marker_t snap_marker;
+...
+
+status = fdb_open(&fhandle, "/tmp/db_filename", &config);
+// Multiple commits are performed below.
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+...
+status = fdb_get_all_snap_markers(fhandle, &markers, &num_markers);
+snap_marker = markers[num_markers - 2].marker; // The second oldest snapshot maker.
+status = fdb_free_snap_markers(markers, num_markers);
+// Retain the stale data up to the second oldest snapshot marker.
+status = fdb_compact_upto(fhandle, "/tmp/db_filename2", snap_marker);
 ...
 ```
 
