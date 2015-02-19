@@ -602,6 +602,30 @@ status = fdb_iterator_close(itr_seq);
 ...
 ```
 
+If the client knows the max lengths of key, metadata, and value in the iterator range, then it can pre-allocate fdb_doc instance with these max lengths, and pass it to fdb_iterator_get API, so that the memory allocation overhead can be avoided for each iteration.
+```C
+fdb_iterator *itr_key;
+fdb_status status;
+fdb_doc *doc;
+
+fdb_doc_create(&doc, NULL, 0, NULL, 0, NULL, 0);
+doc->key = malloc(MAX_KEY_LENGTH);
+doc->meta = malloc(MAX_META_LENGTH);
+doc->body = malloc(MAX_VALUE_LENGTH);
+...
+do {
+    status = fdb_iterator_get(itr_key, &doc);
+    if (status != FDB_RESULT_SUCCESS) {
+        break;
+    }
+    ...
+} while(fdb_iterator_next(itr_key) != FDB_RESULT_ITERATOR_FAIL);
+
+fdb_doc_free(doc);
+status = fdb_iterator_close(itr_key);
+...
+```
+
 If you want to move an iterator to get a document for a specific key, call `fdb_iterator_seek`:
 ```C
 fdb_iterator *itr_key;
