@@ -719,6 +719,38 @@ fdb_status status;
 status = fdb_get_kvs_seqnum(kvhandle, &seqnum);
 ```
 
+### Getting Information about CRUD Operational Statistics from a KV Store Instance
+
+A similar API `fdb_get_kvs_ops_info` exists for KV store instances. The example below shows how to get information about a KV store:
+```C
+fdb_kvs_handle *kvhandle;
+fdb_kvs_ops_info kvs_ops_info;
+fdb_status status;
+...
+
+status = fdb_get_kvs_ops_info(kvhandle, &kvs_ops_info);
+```
+
+The attributes of the return type `fdb_kvs_ops_info` are the following KV Store statistics:
+
+ - `num_sets`: The total number of fdb_set operations.
+ - `num_dels`: The total number of fdb_del operations.
+ - `num_commits`: The total number of fdb_commit operations.
+ - `num_compacts`: The total number of fdb_compact operations.
+ - `num_gets`: The total number of fdb_get, fdb_get_metaonly, fdb_get_byseq, fdb_get_byoffset operations.
+ - `num_iterator_gets`: The total number of fdb_iterator_get, fdb_iterator_get_metaonly operations.
+ - `num_iterator_moves`: The total number of fdb_iterator_seek, fdb_iterator_next, fdb_iterator_prev operations.
+
+### Getting Amount of Buffer Cache used across all ForestDB files
+
+A fdb_get_buffer_cache_used() api exists to return the amount of buffer cache space actively used by all ForestDB instances:
+```C
+uint64_t cache_used;
+fdb_status status;
+...
+
+status = fdb_buffer_cache_used(&cache_used);
+```
 
 Creating A Snapshot
 -------------------
