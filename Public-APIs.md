@@ -1040,9 +1040,9 @@ config = fdb_get_default_config();
 status = fdb_open(&fhandle, "/tmp/db_filename", &config);
 ...
 
-status = fdb_compact_with_cow(fhandle, "new_file_name");
+status = fdb_compact_with_cow(fhandle, "/tmp/db_new_filename");
 if (status == FDB_RESULT_COMPACTION_FAIL) { // support not available on underlying platform
-    status = fdb_compact(fhandle, "new_file_name"); // fallback to old-style compaction
+    status = fdb_compact(fhandle, "/tmp/db_new_filename"); // fallback to old-style compaction
 }
 ...
 ```
