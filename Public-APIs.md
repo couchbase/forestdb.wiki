@@ -1027,6 +1027,28 @@ The compaction threshold is calculated as `stale_data_size / total_file_size`. F
 
 Note that compaction will not be executed if you set the compaction threshold to zero or 100%. 
 
+### Copy-On-Write compaction (sharing valid disk blocks from old file)
+
+Currently available only on the B-Tree Filesystem on Linux, the `fdb_compact_with_cow` and `fdb_compact_upto_with_cow` can be used instead of `fdb_compact` and `fdb_compact_upto` respectively to instruct the file system to share valid document blocks from the old file. This avoids extra I/O, reduces write amplification and results in much shorter compaction times. Currently this api will only work on the Linux Btrfs and will perform well only in offline manual compaction mode (no concurrent updates to file). Example of this usage is as follows:
+```C
+fdb_file_handle *fhandle;
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+status = fdb_open(&fhandle, "/tmp/db_filename", &config);
+...
+
+status = fdb_compact_with_cow(fhandle, "new_file_name");
+if (status == FDB_RESULT_COMPACTION_FAIL) { // support not available on underlying platform
+    status = fdb_compact(fhandle, "new_file_name"); // fallback to old-style compaction
+}
+...
+```
+
+Similarly, the `fdb_compact_upto_with_cow` api is semantically identical `fdb_compact_upto`.
+
 
 Using A Custom Comparison Function
 --------------------------------
