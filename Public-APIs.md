@@ -4,6 +4,27 @@ The examples of ForestDB APIs described in this page are in the C language. The 
 
 \* You can find the old APIs used in the 1.0 beta at the [[Public APIs (1.0 Beta)]] page.
 
+Initializing ForestDB
+-----------------------------
+ForestDB has certain global context that is maintained per process and is shared across all databases created and managed by the process. This context can be configured explicitly before any other ForestDB calls are made using the `fdb_init()` call. Once the ForestDB context is initialized, subsequent attempts to change this state will be ignored.
+
+The following example shows how to the global ForestDB context using the default configuration.
+
+```C
+#include <assert.h>
+#include "libforestdb/forestdb.h"
+
+fdb_status status;
+fdb_config config;
+
+config = fdb_get_default_config();
+
+status = fdb_init(&config);
+assert(status == FDB_RESULT_SUCCESS);
+...
+
+```
+
 Creating & Opening A ForestDB file
 -----------------------------
 Each ForestDB file has a unique name, that is used as a prefix of the path name for the file. A ForestDB file contains more than one KV store where documents are actually stored.
