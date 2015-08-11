@@ -6,7 +6,7 @@ The examples of ForestDB APIs described in this page are in the C language. The 
 
 Initializing ForestDB
 -----------------------------
-ForestDB has certain global context that is maintained per process and is applies to all databases created and managed by the process. This context can be configured explicitly before any other ForestDB calls are made using the `fdb_init()` call. Once the ForestDB context is initialized, subsequent attempts to change this state will be ignored.
+ForestDB uses a global context that is maintained per process and applies to all databases created and managed by the process. This context can be configured explicitly before any other ForestDB calls are made using `fdb_init()`. Once this ForestDB context is initialized, subsequent attempts to change this state will be ignored.
 
 The following example shows how to initialize the global ForestDB context using the default configuration.
 
