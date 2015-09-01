@@ -286,6 +286,32 @@ status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
 ...
 ```
 
+### Custom Sequence numbers
+Sequence numbers are used to denote the ordering of mutations that occur in a data store. ForestDB internally generates a new sequence number for every set, update or delete operation. However for certain uses cases where the ordering of mutations is externally maintained and guaranteed to be monotonically increasing, it is possible to have ForestDB use those sequence numbers instead of generating them. This is achieved by the use of the `fdb_doc_set_seqnum` explained below.
+
+```C
+fdb_file_handle *fhandle;
+fdb_kvs_handle *db;
+fdb_status status;
+fdb_config config;
+fdb_kvs_config kvs_config;
+fdb_doc *doc;
+fdb_seqnum_t seqnum = 42; // Custom sequence number externally generated
+
+config = fdb_get_default_config();
+status = fdb_open(&fhandle, "/tmp/db_filename", &config);
+kvs_config = fdb_get_default_kvs_config();
+status = fdb_kvs_open_default(fhandle, &db, &kvs_config);
+
+// The document can either be created or re-used..
+status = fdb_doc_create(&doc, (void *)"key", 4, NULL, 0, (void*)"value", 6);
+fdb_doc_set_seqnum(&doc, seqnum);
+
+status = fdb_set(db, doc); // The document can be retrieved by sequence number 42
+fdb_doc_free(doc);
+...
+```
+
 ### Document Compression
 Documents can be stored as a compressed form when they are written in the disk. ForestDB provides a compression option in `fdb_config`, that compresses and decompresses the body of documents using the [Snappy][snappy] library. Snappy does not provide optimal compression, but it's very fast. You can enable the option as follows:
 ```C
@@ -427,7 +453,7 @@ status = fdb_doc_free(doc);
 ```
 
 ### Adjusting Purging Interval
-Note that documents deleted using `fdb_del` are not physically removed at that time (since the ForestDB file is append-only). ForestDB lazily purges those documents upon the next compaction after the period configured in `fdb_config`. Although the deleted documents cannot be retrieved by `fdb_get` or `fdb_get_byseq`, you can still read their metadata by calling `fdb_get_metaonly` or `fdb_get_metaonly_byseq` until they are purged from the file.
+For some use cases it might be necessary to retain deleted document tombstones for a certain duration. This can be achieved by setting the `purging_interval` in `fdb_config`. Note that since the default value of the `purging_interval` is `0`, deleted documents will be dropped immediately by ForestDB. If a non-zero value in `seconds` is specified for this parameter, `fdb_del` documents will not be physically removed at that time. ForestDB will lazily purge those documents upon the next compaction after the period configured in `fdb_config`. Although the deleted documents cannot be retrieved by `fdb_get` or `fdb_get_byseq`, you can still read their metadata by calling `fdb_get_metaonly` or `fdb_get_metaonly_byseq` until they are purged from the file after `purging_interval` seconds.
 
 You can change the purging interval defined in `fdb_config` as follows:
 ```C
@@ -440,7 +466,7 @@ config.purging_interval = 3600;
 status = fdb_open(&fhandle, "/tmp/db_filename", &config);
 ...
 ```
-The unit of the purging interval is in seconds. If set to zero (which is the default), deleted documents are immediately purged at the next compaction.
+The unit of the purging interval is in seconds. If set to zero (which is the default), deleted documents are immediately purged.
 
 
 
