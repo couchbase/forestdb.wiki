@@ -1098,10 +1098,10 @@ fdb_snapshot_info_t *markers;
 size_t num_markers;
 int upto_point;
 
-status = fdb_get_all_snap_markers(&fhandle, &markers, &num_markers);
+status = fdb_get_all_snap_markers(fhandle, &markers, &num_markers);
 // Examine which snapshot marker is of relevance and upto which needs to be retained
 upto_point = 3; // If the file had 10 commits, 7 oldest commits will be dropped, only last 3 will be retained.
-status = fdb_rollback_all(&fhandle, markers[upto_point].marker);
+status = fdb_rollback_all(fhandle, markers[upto_point].marker);
 // Note that the fdb_get_all_snap_markers() issued on the new file are not the same as that from original file.
 ```
 Note that all other mutations are blocked while the rollback operation is being performed.
