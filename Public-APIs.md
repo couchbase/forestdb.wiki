@@ -864,25 +864,6 @@ if (found_snapshot_marker) {
 
 As seen above, the snapshot of a given KV store "kv1" can be created using one of its snapshot markers that still exist in the file.
 
-Rollback
---------
-You can rollback a KV store instance to a specific point represented by a sequence number that corresponds to a commit. `fdb_rollback` reverts a KV store instance as follows:
-```C
-fdb_file_handle *fhandle;
-fdb_kvs_handle *kvhandle;
-fdb_status status;
-fdb_seqnum_t seqnum;
-...
-
-status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
-status = fdb_get_seqnum(kvhandle, &seqnum);
-...
-
-status = fdb_rollback(&kvhandle, seqnum);
-...
-```
-Note that all other mutations are blocked while the rollback operation is being performed.
-
 
 Using Transactions
 ------------------
@@ -1096,6 +1077,34 @@ if (status == FDB_RESULT_COMPACTION_FAIL) { // support not available on underlyi
 
 Similarly, the `fdb_compact_upto_with_cow` api is semantically identical `fdb_compact_upto`.
 
+Rollback
+--------
+You can rollback a KV store instance to a specific point represented by either a sequence number that corresponds to a commit or a snapshot marker that corresponds to an opaque value returned by the fdb_get_all_snap_markers(). These are done by the `fdb_rollback` and the `fdb_rollback_all` calls respectively. The former reverts a specific KV store instance while the latter reverts all KV store instances to a past commit. Their API are as follows:
+```C
+fdb_file_handle *fhandle;
+fdb_kvs_handle *kvhandle;
+fdb_status status;
+fdb_seqnum_t seqnum;
+...
+
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+status = fdb_get_seqnum(kvhandle, &seqnum);
+...
+
+status = fdb_rollback(&kvhandle, seqnum);
+...
+// If rolling back all KV stores to a past point in time snapshot.
+fdb_snapshot_info_t *markers;
+size_t num_markers;
+int upto_point;
+
+status = fdb_get_all_snap_markers(&fhandle, &markers, &num_markers);
+// Examine which snapshot marker is of relevance and upto which needs to be retained
+upto_point = 3; // If the file had 10 commits, 7 oldest commits will be dropped, only last 3 will be retained.
+status = fdb_rollback_all(&fhandle, markers[upto_point].marker);
+// Note that the fdb_get_all_snap_markers() issued on the new file are not the same as that from original file.
+```
+Note that all other mutations are blocked while the rollback operation is being performed.
 
 Using A Custom Comparison Function
 --------------------------------
