@@ -5,5 +5,6 @@
 * Java
 * Objective-C
 * Python
+    * [forestdb-python](https://github.com/coleifer/forestdb-python)
 
 (If you've written a binding that's open-source and ready for public use, please contact us and we'll add it here.)
