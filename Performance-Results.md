@@ -1,3 +1,7 @@
+The new benchmark results and analysis will be available soon.
+
+<!--
+
 ## Introduction
 
 We first evaluate the performance of ForestDB on a physical server with respect to initial loading time, read and write throughput, write amplification, and so forth, and compare them with LevelDB version 1.15, and RocksDB version 3.1. For fair comparisons, we have implemented a [benchmark program](https://github.com/couchbaselabs/ForestDB-Benchmark) generating Couchbase Server’s storage APIs, and API-wrapping layers for each DB are used to convert the operations into their own operations. Note that the results shown in this page are the first round of our benchmark tests, and we will share more results in various use cases later when they become available.
@@ -116,3 +120,5 @@ For a mixed workload, two separate threads are used to read and update 80K recor
 ![Mobile mixed workload performance](https://cloud.githubusercontent.com/assets/381108/3668680/c7f82f50-1222-11e4-93e0-38e843bc10c0.png)
 
 ForestDB shows much faster performance (up to 7 times) than SQLite in all mixed workload tests performed.
+
+-->
