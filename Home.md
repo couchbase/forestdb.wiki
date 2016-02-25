@@ -1,6 +1,6 @@
 # ForestDB
 
-ForestDB is a fast key-value storage engine that is based on a [Hierarchical B+-Tree based Trie](http://db.csail.mit.edu/sigmod11contest/sigmod_2011_contest_poster_jungsang_ahn.pdf), or _HB+-Trie_, which was originally presented at [ACM SIGMOD 2011 Programming Contest](http://db.csail.mit.edu/sigmod11contest/) by [Jung-Sang Ahn](http://cagsky.kaist.ac.kr/jsahn/) who works at Couchbase. It was written in C++ and developed by Couchbase's Caching and Storage Team to provide a scalable and high performance storage layer for the [Couchbase NoSQL database](http://www.couchbase.com).
+ForestDB is a fast key-value storage engine that is based on a [Hierarchical B+-Tree based Trie](http://db.csail.mit.edu/sigmod11contest/sigmod_2011_contest_poster_jungsang_ahn.pdf), or _HB+-Trie_, which was originally presented at [ACM SIGMOD 2011 Programming Contest](http://db.csail.mit.edu/sigmod11contest/). It was written in C++ and developed by Couchbase's Caching and Storage Team to provide a scalable and high performance storage layer for the [Couchbase NoSQL database](http://www.couchbase.com).
 
 ForestDB can support efficient indexing and retrieval on a large number of variable-length keys, in terms of block device I/O operations. As discussed in the [[Performance|Performance-Results]] section, it especially shows much better I/O performance on Solid-State Drives (SSDs). We have tested ForestDB in various server OS environments (Centos, Ubuntu, Mac OS X, Windows) and mobile OSs (iOS, Android).
 
