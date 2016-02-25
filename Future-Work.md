@@ -13,9 +13,6 @@ We plan to work on various new features and add them to ForestDB in the upcoming
     * The "reduce" operation (part of the [map/reduce](https://en.wikipedia.org/wiki/Map/reduce) algorithm) aggregates multiple documents into a single value, such as an average or standard deviation. Some databases, such as [Apache CouchDB](http://couchdb.apache.org), store intermediate reduced values in interior b-tree nodes, which greatly optimizes reduce operations over arbitrary key ranges.
     * There are many use cases where this reduce feature would be quite useful and provide scalable performance for reduced queries. For this, we need to extend the ForestDB's HB+-Trie, so that each B+ tree can store intermediate reduce values internally and the root node in the top B+ tree in HB+-Trie can have a final reduce value.
 
-* **Database encryption**
-    * Some applications (e.g., healthcare, finance) want to be able to encrypt their databases. The desired behavior is that a symmetric key would be provided when opening the database, and all file I/O operations would be encrypted using that key (transparently, without affecting accesses via public APIs.)
-
 * **Pause/resume of compaction**
     * When there are a lot of documents (e.g., billions of documents) in a ForestDB instance, a compaction task can take very long time; from tens of minutes to several hours. If ForestDB shuts down during the compaction, then all new documents should be moved from the new (partially compacted) file to the old file upon the next open operation, and we have to start over the compaction again. This can be significant unnecessary overhead. If ForestDB supports pause/resume of compaction, then this unnecessary overhead can be easily avoided.
 
