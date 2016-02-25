@@ -807,7 +807,7 @@ size_t space_used;
 fdb_file_handle *fhandle;
 ...
 
-space_used = fdb_estimate_space_used(&fhandle);
+space_used = fdb_estimate_space_used(fhandle);
 ```
 
 Another API `fdb_estimate_space_used_from` returns the overall disk space used by all snapshots starting from a given snapshot marker in a ForestDB file:
@@ -834,8 +834,27 @@ status = fdb_get_all_snap_markers(fhandle, &markers, &num_markers);
 snap_marker = markers[num_markers - 2].marker; // The second oldest snapshot maker.
 status = fdb_free_snap_markers(markers, num_markers);
 // Get the amount of disk space used by all snapshots from the second oldest snapshot marker.
-space_used_upto = fdb_estimate_space_used_from(&fhandle, snap_marker);
+space_used_upto = fdb_estimate_space_used_from(fhandle, snap_marker);
 ...
+```
+
+### Getting the version of a ForestDB File
+
+An API `fdb_get_file_version` provides the version of a given ForestDB file:
+```C
+const char *file_version;
+fdb_file_handle *fhandle;
+...
+
+file_version = fdb_get_file_version(fhandle);
+```
+
+An API `fdb_get_lib_version` returns the version of the current ForestDB library that is based on git-describe output:
+```C
+const char *lib_version;
+...
+
+lib_version = fdb_get_lib_version();
 ```
 
 Creating A Snapshot
