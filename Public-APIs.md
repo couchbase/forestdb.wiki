@@ -1,8 +1,8 @@
 Public APIs
 ===========
-The examples of ForestDB APIs described in this page are in the C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, each of which is an arbitrary length* sequence of uninterpreted bytes. Documents are ordered by key (defaulting to a simple lexicographic sort, like `memcmp`) and can be iterated in that order.
+The examples of ForestDB APIs described in this page are in the C language. The basic indexing unit of ForestDB is a ***document*** that consists of key, metadata, and body, each of which is an arbitrary length sequence of uninterpreted bytes. Documents are ordered by key (defaulting to a simple lexicographic sort, like `memcmp`) and can be iterated in that order.
 
-\* You can find the old APIs used in the 1.0 beta at the [[Public APIs (1.0 Beta)]] page.
+You can find the old APIs used in the 1.0 beta at the [[Public APIs (1.0 Beta)]] page.
 
 Initializing ForestDB
 -----------------------------
@@ -799,6 +799,45 @@ fdb_status status;
 status = fdb_buffer_cache_used(&cache_used);
 ```
 
+### Getting Amount of Disk Space Used by Active (non-stale) Blocks in a ForestDB File
+
+An API `fdb_estimate_space_used` provides the amount of overall disk space used by active blocks (index and data) in a given ForestDB file:
+```C
+size_t space_used;
+fdb_file_handle *fhandle;
+...
+
+space_used = fdb_estimate_space_used(&fhandle);
+```
+
+Another API `fdb_estimate_space_used_from` returns the overall disk space used by all snapshots starting from a given snapshot marker in a ForestDB file:
+```C
+size_t space_used;
+fdb_file_handle *fhandle;
+fdb_status status;
+fdb_config config;
+fdb_snapshot_info_t *markers;
+uint64_t num_markers;
+fdb_snapshot_marker_t snap_marker;
+...
+
+status = fdb_open(&fhandle, "/tmp/db_filename", &config);
+// Multiple commits are performed below.
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+...
+status = fdb_commit(fhandle, FDB_COMMIT_NORMAL);
+...
+status = fdb_get_all_snap_markers(fhandle, &markers, &num_markers);
+snap_marker = markers[num_markers - 2].marker; // The second oldest snapshot maker.
+status = fdb_free_snap_markers(markers, num_markers);
+// Get the amount of disk space used by all snapshots from the second oldest snapshot marker.
+space_used_upto = fdb_estimate_space_used_from(&fhandle, snap_marker);
+...
+```
+
 Creating A Snapshot
 -------------------
 ForestDB can create a snapshot of a specific KV store instance, using a sequence number that corresponds to one of the commits that have been persisted in the file. A snapshot is a read-only immutable KV store instance: subsequent changes to the KV store will have no effect on the snapshot.
@@ -1053,7 +1092,20 @@ status = fdb_switch_compaction_mode(fhandle, FDB_COMPACTION_AUTO, 50);
 
 The compaction threshold is calculated as `stale_data_size / total_file_size`. For example, when the compaction threshold and live data size are 30% and 70 MB, respectively, compaction is triggered when the file size gets larger than 100 MB, since the stale data size (i.e., 100 MB - 70 MB = 30 MB) exceeds 30% of the file size. 
 
-Note that compaction will not be executed if you set the compaction threshold to zero or 100%. 
+Note that compaction will not be executed if you set the compaction threshold to zero or 100%.
+
+### Canceling Compaction
+
+An ongoing manual or daemon compaction task can be cancelled by calling fdb_cancel_compaction API:
+```C
+fdb_file_handle *fhandle;
+fdb_status status;
+...
+status = fdb_cancel_compaction(fhandle);
+...
+```
+
+If a compaction task is not currently running, the the request will be simply ignored.
 
 ### Copy-On-Write compaction (sharing valid disk blocks from the old file)
 
