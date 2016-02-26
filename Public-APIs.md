@@ -1286,6 +1286,42 @@ status = fdb_kvs_open(dbfile, &kv3, &kvs_config);
 Note that KV stores based on the default (i.e., lexicographical) key order do not need to be included in the `kvs_names` and `functions` parameters. Once the ForestDB file is opened, the passed custom comparison functions are automatically assigned to the corresponding KV store handles, so that you do not need to assign the `custom_cmp` attribute in the `fdb_kvs_config` type.
 
 
+Database Encryption
+--------------------------------
+ForestDB currently supports CommonCrypto on OS X and iOS, OpenSSL, and LibTomCrypt, as encryption options that can be configured at the build time. `_ENCRYPTION` cmake macro can be optionally passed to specify which crypto library is used to support database encryption and can be set to `commoncrypto` on iOS and OS X, `openssl` for OpenSSL, or `libtomcrypt` for LibTomCrypt.
+
+The following example shows building ForestDB with the CommonCrypto encryption library and using it when the file is opened:
+
+$ cmake -D_ENCRYPTION=commoncrypto  path_to_source_directory
+ 
+```C
+fdb_file_handle *fhandle;
+fdb_kvs_handle *default;
+fdb_status status;
+fdb_config fconfig = fdb_get_default_config();
+fdb_kvs_config kvs_config = fdb_get_default_kvs_config();
+
+// AES with 256-bit key
+fconfig.encryption_key.algorithm = FDB_ENCRYPTION_AES256;
+// Simple key generation as an example
+memset(fconfig.encryption_key.bytes, 0x42, sizeof(fconfig.encryption_key.bytes));
+
+// open db
+fdb_open(&fhandle, "./dummy1", &fconfig);
+fdb_kvs_open_default(fhandle, &default, &kvs_config);
+...
+
+// Change the encryption key
+fdb_encryption_key new_key;
+new_key.algorithm = FDB_ENCRYPTION_AES256;
+memset(new_key.bytes, 0xBD, sizeof(new_key.bytes));
+strcpy((char*)new_key.bytes, "bar");
+// Change the database file's encryption by compacting the database file with a new key
+status = fdb_rekey(fhandle, new_key);
+...
+```
+
+
 Destroying ForestDB File(s)
 --------------------------------
 If you want to remove a ForestDB file, you can call the `fdb_destroy` api as follows:
