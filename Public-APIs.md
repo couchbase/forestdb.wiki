@@ -1146,7 +1146,33 @@ if (status == FDB_RESULT_COMPACTION_FAIL) { // support not available on underlyi
 ...
 ```
 
-Similarly, the `fdb_compact_upto_with_cow` api is semantically identical `fdb_compact_upto`.
+Similarly, `fdb_compact_upto_with_cow` API is semantically identical `fdb_compact_upto`.
+
+Stale Block Reusing
+--------------------------
+The full compaction causes significant I/O overhead because all the active index and data blocks should be read from the old file and copied into the new file. To reduce the compaction I/O overhead, we can reuse stale blocks to write incoming mutations, instead of appending them into the file. Consequently, the file size will not grow rapidly and the full compaction does not need to be scheduled quite often.
+
+There are two config parameters, `block_reusing_threshold` and `num_keeping_headers`, which control the behaviors of reusing stale blocks. `block_reusing_threshold` represents the stale block reusing threshold in the unit of percentage (%), which is estimated as '(stale data size)/(total file size)'. When stale data size grows beyond this threshold, stale block reusing is triggered so that stale blocks are reused for further block allocations. Block reusing is disabled if this threshold is set to 0 or 100. `num_keeping_headers` represents the number of the last commit headers whose stale blocks should be kept for snapshot readers. In other words, stale blocks that belong to those last commits should not be reused to write incoming mutations.
+
+`fdb_set_block_reusing_params` API allows an application to change the above config parameters dynamically at runtime. Based on our performance evaluations, we recommend a ForestDB user to set `block_reusing_threshold` to 60% ~ 70% range, and `num_keeping_headers` to 5 ~ 15 range at this time.
+
+```C
+fdb_file_handle *fhandle;
+fdb_status status;
+fdb_config config;
+...
+
+config = fdb_get_default_config();
+config.block_reusing_threshold = 65;
+config.num_keeping_headers = 5;
+status = fdb_open(&fhandle, "/tmp/db_filename", &config);
+...
+
+status = fdb_set_block_reusing_params(fhandle, 70 /* block_reusing_threshold */, 10 /* num_keeping_header */);
+...
+```
+
+Note that the full compaction can be triggered even if the block reusing is enabled. As stale block reusing incurs internal fragmentation over time, the full compaction still needs to be scheduled periodically, but less frequently with stale block reusing.
 
 Rollback
 --------
