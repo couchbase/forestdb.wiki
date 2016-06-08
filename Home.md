@@ -26,6 +26,9 @@ This wiki provides a ForestDB overview, and describes the public APIs, implement
 
 ## Releases
 * [[ForestDB 1.0 Beta]] released (Oct, 2014)
+* [ForestDB 1.0](https://github.com/couchbase/forestdb/releases/tag/v1.0) released (March, 2016)
+* [ForestDB 1.1](https://github.com/couchbase/forestdb/releases/tag/v1.1) released (March, 2016)
+* [ForestDB 1.2](https://github.com/couchbase/forestdb/releases/tag/v1.2) released (May, 2016)
 
 ## License
 ForestDB is currently released under the [Apache 2.0 license](https://github.com/couchbaselabs/forestdb/blob/master/LICENSE).
